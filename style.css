@@ -961,8 +961,8 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
   .has-sp-caps .capstack{width:52px;height:50px}.sp.tpicon{width:50px;height:44px}.prehand .nukeacc{width:68px;height:68px}
 }
 /* Grit pip = the left standing shell cropped out of shotgun_shells.png (shell box: x178 y48 w84 h258 of 512px) */
-.has-sp-shells .pip{width:.6em;height:1.84em;border-radius:0;background:var(--sp-shells) 41.6% 18.9% / 609.5% auto no-repeat}
-.has-sp-shells .pip.off{opacity:.38;filter:grayscale(1) brightness(.75);transform:none}
+.has-sp-shells .gritpips .pip{width:.6em;height:1.84em;border-radius:0;background:var(--sp-shells) 41.6% 18.9% / 609.5% auto no-repeat}
+.has-sp-shells .gritpips .pip.off{opacity:.38;filter:grayscale(1) brightness(.75);transform:none}
 .has-sp-shells .gritpips{align-items:center;gap:1px}
 .charstrip .gritpips{display:inline-flex;font-size:9px;vertical-align:-.35em}
 .charstrip .radiobtn{flex:none;align-self:center;margin-left:4px}
@@ -987,7 +987,7 @@ html.has-tbl-strip[data-venue="strip"][data-mat="saloon"]{--mat-bg:radial-gradie
 .card.face:not(.joker):not(.back){background:var(--tex-cardgrain) 0 0/140px 140px, var(--tex-wear) 0 0/100% 100%, var(--tex-paper) 0 0/160px 160px, var(--face-bg)}
 /* decks sit on the table: the rendered stack goes under each pile */
 .deckpile{isolation:isolate}
-.has-sp-deck .deckpile::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(var(--cw) * .07 + 3px);width:calc(var(--cw) * 1.75);aspect-ratio:1;transform:translateX(-50%);background:var(--sp-deck) center/contain no-repeat;pointer-events:none;opacity:.95}
+.has-sp-deck .deckpile::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(var(--cw) * .07 + 3px);width:calc(var(--cw) * 1.75);aspect-ratio:1;transform:translateX(-50%);background:var(--sp-deck) center/contain no-repeat;pointer-events:none;opacity:.9;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%)}
 /* saloon lamp vignette + CRT scanlines (inside #ambience, so they follow the "Saloon lighting" option) */
 #ambience .lampvig{position:absolute;inset:0;background:radial-gradient(ellipse 62% 52% at 50% 36%,rgba(255,182,66,.08),transparent 72%),radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.5) 100%)}
 #ambience .crt{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)}
