@@ -17,6 +17,10 @@ const E = require('../js/engine.js');
 // Each perk: (R, side, spec) => void. `side` is the holder; `spec` is that side's deck spec (to add upgraded cards).
 const other = (s) => (s === 'p' ? 'a' : 'p');
 const addCards = (spec, n, extra) => { let k = 0; for (let i = 0; i < spec.length && k < n; i++) if (E.isNum(spec[i]) && !spec[i].mod && !spec[i].ed) { Object.assign(spec[i], extra); k++; } };
+// Scaling perks grow over a run, so a single hand samples a point in the run (table 0-17 of a 6-stop run) and uses the
+// value the perk would have there: about 0.7 Kings played and 0.85 tables won per table, 1 perk at the start and
+// roughly 1 more every 4 tables. High Roller only acts at Boss tables, which are 1 table in 3.
+const runPoint = () => Math.floor(Math.random() * 18);
 const PERKS = {
   wide:       (R, s) => { R.range[s] = [R.range[s][0] - 2, R.range[s][1]]; },
   royal:      (R, s) => { R.kingMult[s] += 1; },
@@ -26,13 +30,13 @@ const PERKS = {
   twotone:    (R, s) => { R.color[s] = true; },
   jackrabbit: (R, s) => { R.freeRank[s].push('J'); },
   scrapper:   (R, s) => { R.freeRank[s].push('JK'); },                                  // Trickster
-  kingpin:    (R, s) => { R.range[s] = [R.range[s][0], R.range[s][1] + 3]; },          // about 6 Kings played by mid-run
-  momentum:   (R, s) => { R.hand[s] += 1; },                                            // about 4-8 tables won
+  kingpin:    (R, s) => { const k = Math.round(0.7 * runPoint()); R.range[s] = [R.range[s][0], R.range[s][1] + Math.min(4, Math.floor(k / 2))]; },
+  momentum:   (R, s) => { const w = Math.round(0.85 * runPoint()); R.hand[s] += Math.min(2, Math.floor(w / 4)); },
   hazmat:     (R, s) => { R.jokerproof[s] = true; },
   courier:    (R, s) => { R.freeRank[s].push('K'); },
   cannon:     (R, s, spec) => { R.glassMult[s] = 3; addCards(spec, 3, { mod: 'glass' }); },
-  collector:  (R, s) => { R.range[s] = [R.range[s][0], R.range[s][1] + 2]; },          // a 4th perk
-  roller:     (R, s) => { R.hand[s] += 1; },                                            // Boss tables
+  collector:  (R, s) => { const perks = Math.min(5, 1 + Math.floor(runPoint() / 4)); R.range[s] = [R.range[s][0], R.range[s][1] + Math.max(0, perks - 2)]; },
+  roller:     (R, s) => { if (Math.random() < 1 / 3) R.hand[s] += 1; },               // Boss tables only
   nose:       (R, s) => { R.exact26[s] = true; },
   honest:     (R, s) => { R.numProof[s] = true; },
   heist:      (R, s) => { R.heist[s] = true; },
@@ -42,8 +46,7 @@ const PERKS = {
 const NOT_SIMULATED = ['insure', 'prospector', 'scav', 'hunter', 'cool'];
 
 function hand(R, specP, specA, perkSide, noise) {
-  const g = { p: { deck: E.buildDeck(specP), hand: [], cv: [[], [], []] }, a: { deck: E.buildDeck(specA), hand: [], cv: [[], [], []] }, turn: 'p', setupLeft: { p: 3, a: 3 }, rules: R };
-  for (const s of ['p', 'a']) for (let i = 0; i < R.deal[s]; i++) g[s].hand.push(g[s].deck.pop());
+  const g = E.newMatch(specP, specA, 0, R);   // the same match setup the game uses (no card backs needed here)
   let t = 0;
   while (t < 500) {
     const s = g.turn;

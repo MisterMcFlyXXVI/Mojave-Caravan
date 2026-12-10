@@ -65,6 +65,8 @@ function canPlayFace(cv,idx,card){
 const inR=(v,r)=>v>=r[0]&&v<=r[1];
 function laneWinner(pv,av,R){
   const pi=inR(pv,R.range.p),ai=inR(av,R.range.a);
+  // A tie normally settles nothing. One side's tieWin (Benny's Rigged, the House Edge rule) wins it outright. If BOTH sides
+  // hold tieWin they cancel out: the lane falls back to the standard rule and stays unsettled until someone breaks the tie.
   if(pi&&ai&&pv===av&&R.tieWin){const tp=!!R.tieWin.p,ta=!!R.tieWin.a;if(tp&&!ta)return 'p';if(ta&&!tp)return 'a';}
   if(pi&&(!ai||pv>av))return 'p';
   if(ai&&(!pi||av>pv))return 'a';
@@ -72,8 +74,10 @@ function laneWinner(pv,av,R){
 }
 const edIn=(cv,ed)=>cv.reduce((n,e)=>n+(e.card.ed===ed?1:0)+e.faces.filter(f=>f.ed===ed).length,0);
 function laneRange(g,side,l){const r=RULES(g).range[side],h=edIn(g[side].cv[l],'holo');return h?[r[0],r[1]+h]:r;}
-function lanesResult(g){const R=RULES(g);return [0,1,2].map(l=>{const pr=laneRange(g,'p',l);if(pr===R.range.p)return laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),R);
-  return laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),{range:{p:pr,a:R.range.a},tieWin:R.tieWin});});}
+// Holo cards raise the ceiling of the caravan they're in, for whichever side owns it (player or dealer).
+function lanesResult(g){const R=RULES(g);return [0,1,2].map(l=>{const pr=laneRange(g,'p',l),ar=laneRange(g,'a',l);
+  if(pr===R.range.p&&ar===R.range.a)return laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),R);
+  return laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),{range:{p:pr,a:ar},tieWin:R.tieWin});});}
 function winnerOf(g){
   if(g.setupLeft.p>0||g.setupLeft.a>0)return null;
   const r=lanesResult(g); if(r.some(x=>!x))return null;
@@ -105,7 +109,9 @@ function legalMoves(g,side){
     if(!(R.noDiscard&&R.noDiscard[side]))me.hand.forEach((c,ci)=>moves.push({t:'discard',ci}));
     if(!(R.noDisband&&R.noDisband[side]))for(let l=0;l<3;l++)if(me.cv[l].length)moves.push({t:'disband',lane:l});
   }
-  if(!moves.length)me.hand.forEach((c,ci)=>moves.push({t:'discard',ci})); // never leave anyone with no move at all
+  // Intentional, for Fallout: New Vegas parity: if nothing else is legal, you may always discard a card, even under a rule
+  // that bans discarding (Drought's noDiscard). In FNV you can never be left without a move; this keeps that true here.
+  if(!moves.length)me.hand.forEach((c,ci)=>moves.push({t:'discard',ci}));
   return moves;
 }
 const handSize=h=>h.filter(c=>c.ed!=='ghost').length; // Ghost edition cards don't take a hand slot
@@ -196,9 +202,14 @@ function chooseAIMove(g,side,noise,P){
   }
   return best;
 }
-function newMatch(playerSpec,oppSpec,oppIndex,rules){
-  const R=rules||baseRules();
-  const g={p:{deck:buildDeck(playerSpec),hand:[],cv:[[],[],[]]},a:{deck:buildDeck(oppSpec.some(c=>c.pack)?oppSpec:withPacks(oppSpec,typeof dealerPacks==='function'&&typeof LOOKS!=='undefined'?dealerPacks(String(oppIndex)+':'+oppSpec.length):[null])),hand:[],cv:[[],[],[]]},
+// The dealer's cards wear card backs from the game's pack data (data.js). The engine doesn't depend on that: pass
+// opts.dealerPacks(spec,oppIndex) to choose them yourself. By default the browser globals are used when they exist,
+// and in Node (tools/) the dealer's spec is used as-is.
+const defaultDealerPacks=(spec,oppIndex)=>typeof withPacks==='function'&&typeof dealerPacks==='function'&&typeof LOOKS!=='undefined'
+  ?withPacks(spec,dealerPacks(String(oppIndex)+':'+spec.length)):spec;
+function newMatch(playerSpec,oppSpec,oppIndex,rules,opts){
+  const R=rules||baseRules(),o=opts||{},packer=o.dealerPacks||defaultDealerPacks;
+  const g={p:{deck:buildDeck(playerSpec),hand:[],cv:[[],[],[]]},a:{deck:buildDeck(oppSpec.some(c=>c.pack)?oppSpec:packer(oppSpec,oppIndex)),hand:[],cv:[[],[],[]]},
     turn:'p',setupLeft:{p:3,a:3},log:[],over:null,opp:oppIndex,fx:null,rules:R};
   while(handSize(g.p.hand)<R.deal.p&&g.p.deck.length)g.p.hand.push(g.p.deck.pop());
   for(let i=0;i<R.deal.a;i++)g.a.hand.push(g.a.deck.pop());

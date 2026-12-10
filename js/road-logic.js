@@ -212,7 +212,7 @@ const TOKENS={
 const BOSS_RULES={
   tight:HOUSE.tight, sand:HOUSE.sand, nojk:HOUSE.nojk, long:HOUSE.long, stacked:HOUSE.stacked, iron:HOUSE.iron, royal:HOUSE.royal,
   drought:{name:'Drought',desc:'You can’t discard or disband.',apply:R=>{R.noDiscard.p=true;R.noDisband=R.noDisband||{p:false,a:false};R.noDisband.p=true;}},
-  loaded:{name:'Loaded Deck',desc:'The dealer’s deck has 2 extra Jacks, 2 extra Kings and an extra Joker.',apply:R=>{R.dealerBonus={J:2,K:2,JK:1};}},
+  loaded:{name:'Loaded Deck',desc:'The dealer’s deck has an extra Jack, an extra King and an extra Joker.',apply:R=>{R.dealerBonus={J:1,K:1,JK:1};}},
   short:{name:'Short Deal',desc:'You open with at most 6 cards.',apply:R=>{R.deal.p=Math.min(R.deal.p,6);}},
   noking:{name:'Home Kings',desc:'Kings can only be played on your own caravans: nobody can King the other side.',apply:R=>{R.kingOwn=true;}},
   noqueen:{name:'No Queens',desc:'You can’t play Queens.',apply:R=>{R.banP.push('Q');}},
@@ -226,7 +226,7 @@ const BOSS_RULES={
   greedy:{name:'Greedy House',desc:'The dealer’s caravans sell up to 2 points higher.',apply:R=>{R.range.a=[R.range.a[0],R.range.a[1]+2];}},
 };
 // Rules that measured as helping the player stay defined (old saved runs may hold them) but are no longer dealt.
-const BOSS_LEGACY=['royal','short','noqueen','quick','pickpocket'];
+const BOSS_LEGACY=['royal','short','noqueen','quick','pickpocket','noking'];
 const BOSS_POOL=Object.keys(BOSS_RULES).filter(id=>!BOSS_LEGACY.includes(id));
 const GENERIC_DEALERS=[
   ['Whiskey Wanda','Pours a double, deals a single.'],['Tumbleweed Tom','Rolls into town, rolls out broke.'],['Doc Fizz','Prescribes cards for every ailment.'],
@@ -349,11 +349,14 @@ function bossPic(d,cls){
   return src?`<img class="${cls}" src="${src}" alt="">`:(d.art?`<span class="${cls} bsil">${OUTLAW_SVG}</span>`:'');
 }
 // Rules that can't share a table (they'd cancel out or make no sense together).
-const RULE_CLASH=[['tight','long','floor'],['royal','noking','mirror'],['nojack','iron'],['stacked','light'],['drought','stubborn']];
+const RULE_CLASH=[['tight','long','floor'],['royal','noking','mirror'],['nojack','iron'],['stacked','light'],['drought','stubborn'],['iron','loaded','light']];
+// The harshest rules (measured 21-28% player wins at Boss tables): at most one per boss (see RULE_CLASH), and none on the first two stops.
+const HARSH_RULES=['iron','loaded','light'];
 const RANGE_RULES=['tight','long','floor'];
-function drawRules(n,avoid=[]){
-  const out=[];let pool=shuffle(BOSS_POOL.filter(x=>!avoid.includes(x)));
-  if(pool.length<n)pool=shuffle(BOSS_POOL.slice());
+function drawRules(n,avoid=[],early=false){
+  const base=early?BOSS_POOL.filter(x=>!HARSH_RULES.includes(x)):BOSS_POOL;
+  const out=[];let pool=shuffle(base.filter(x=>!avoid.includes(x)));
+  if(pool.length<n)pool=shuffle(base.slice());
   for(const id of pool){if(out.length>=n)break;
     if(RULE_CLASH.some(g=>g.includes(id)&&out.some(o=>o!==id&&g.includes(o))))continue;
     out.push(id);}
@@ -397,8 +400,8 @@ function wagerRowHTML(r,s,t){
 }
 function genRun(){
   const r=run(), t=tierIdx(r.tier);
-  r.bosses=[];RUN_STOPS.forEach((_,s)=>{r.bosses[s]=drawRules((s<2?1:s<4?2:3)+(t>=1?1:0)+(r.deck==='gold'?1:0),s?r.bosses[s-1]:[]);});
-  r.extra=RUN_STOPS.map(()=>t>=2?[drawRules(1)[0],drawRules(1)[0]]:[null,null]);
+  r.bosses=[];RUN_STOPS.forEach((_,s)=>{r.bosses[s]=drawRules((s<2?1:s<4?2:3)+(t>=1?1:0)+(r.deck==='gold'?1:0),s?r.bosses[s-1]:[],s<2);});
+  r.extra=RUN_STOPS.map((_,s)=>t>=2?[drawRules(1,[],s<2)[0],drawRules(1,[],s<2)[0]]:[null,null]);
   const names=shuffle(GENERIC_DEALERS.slice());
   r.dealers=RUN_STOPS.map((_,s)=>[0,1].map(k=>{const d=names[(s*2+k)%names.length];return {name:d[0],blurb:d[1],rival:null};}));
   r.skipTags=[];RUN_STOPS.forEach((_,s)=>{r.skipTags[s]=tagPair(r);});
@@ -467,7 +470,8 @@ function runRules(s,t){
   if(gear('dynamite'))R.bigJoker.p=true;
   if(isChar('snipsnip'))R.spareParts.p=true;
   if(isChar('benny')){R.tieWin.p=true;R.hand.a+=1;}   // Double-Crosser: nobody trusts him, so every dealer holds an extra card
-  if(isChar('harold'))R.hand.p=Math.max(3,R.hand.p-1);
+  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);R.range.p=[R.range.p[0],R.range.p[1]+1];}  // Old Bones, offset by Bob's Shade
+  if(isChar('chevy'))R.range.p=[R.range.p[0],R.range.p[1]-1];  // Built to Spec
   return R;
 }
 function runNoise(s,t){
@@ -482,7 +486,7 @@ function runDealerExtra(s,t){
 }
 function interestCap(){
   const r=run();if(r.deck==='gold')return 0;
-  return (r.tier==='gold'?3:5)+(has('prospector')?3:0);
+  return (r.tier==='gold'?2:3)+(has('prospector')?3:0);
 }
 const tableReward=(s,t)=>[5,7,11][t]+Math.round(s*1.5);
 // Selling all three caravans pays half the table's base reward on top (at least 3).

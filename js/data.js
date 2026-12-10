@@ -159,9 +159,9 @@ const CHARS={
   vladmira:{name:'Vladmira',tag:'Vault strongwoman · slightly irradiated',bio:'Lifts engine blocks for fun. Talks her way into anything, reads her way into nothing.',
     traits:[]},
   nuke:{name:'Nuke Skywalker',tag:'Scientist & chemist',bio:'Can synthesize anything except confidence.',
-    traits:[['+','Chemist','Carry up to 5 chems, and brew a free one after every win.'],['+','Probability Theory','You always see the next card you’ll draw.'],['−','Impostor Syndrome','Table winnings are 20% lower. He undersells himself.']]},
+    traits:[['+','Chemist','Carry up to 5 chems, and brew a free one after every win.'],['+','Probability Theory','You always see the next card you’ll draw.'],['−','Impostor Syndrome','Pays 20% more at the trading post. He never haggles.']]},
   chevy:{name:'Chevy Ford',tag:'Vault engineer & mechanic',bio:'If it moves, he fixed it. If it shouldn’t, he built a turret.',
-    traits:[['+','Auto-Turret','Once per hand, shoot the top card off one of the dealer’s caravans. Uses your turn.'],['+','Tinkerer','One extra perk slot.'],['−','Union Dues','10% of table winnings go to the union.']]},
+    traits:[['+','Auto-Turret','Once per hand, shoot the top card off one of the dealer’s caravans. Uses your turn.'],['+','Tinkerer','One extra perk slot.'],['−','Built to Spec','His caravans sell at 21–25, not 26. Nothing over tolerance.']]},
   ronald:{name:'Ronald Raygun',tag:'Distiller & radio host · Richmond, VA',bio:'Cooks rotgut in an oil-drum still and sells it live on air between call-in segments. Never met a jug, or a microphone, he didn’t like.',
     traits:[['+','Bootlegger','+3 caps after every table you win. The jug sells itself.'],['+','Sponsored Segment','Your first reroll at every trading post is free.']]},
   matt:{name:'Matt',tag:'Matt',bio:'Matt is here. Matt plays Caravan. The molerats seem to like him. That’s about it.',
@@ -169,7 +169,7 @@ const CHARS={
   greg:{name:'Greg',tag:'Big green mutant · gentle soul',bio:'Hulking, mustached and a little too friendly. Never goes anywhere without Alex, his doll and closest advisor.',locked:true,unlock:'Beat Greg at the Strip, playing as any starting character.',
     traits:[['+','Big Hands','Hold 6 cards instead of 5.'],['+','Bear Hug','Once per hand, hug the dealer. They skip their next turn recovering.'],['−','Gentle Giant','Your Jacks can’t touch the dealer’s cards. He doesn’t like being mean.']]},
   jeanita:{name:'Jeanita',tag:'Ghoul concierge',bio:'Was taking a reservation when the bombs dropped. Still at her post. The pantsuit has seen better centuries.',locked:true,unlock:'Beat Jeanita at the Strip, playing as Greg.',
-    traits:[['+','Rad-Proof','Jokers can never remove your cards.'],['−','On Hold','Table winnings are 15% lower. Half her calls are still on hold.']]},
+    traits:[['+','Rad-Proof','Jokers can never remove your cards.'],['−','On Hold','Carries 1 fewer chem. Half her bag is still on hold.']]},
 };
 CHARS.snipsnip={name:'Snip Snip',tag:'Mr. Handy surgical unit',bio:'Three eyes, three arms, one setting: surgery. Very enthusiastic about trimming things. Including caravans.',locked:true,unlock:'Win a run without using a single chem.',
   traits:[['+','Self-Repair','Once per hand, take back your last turn, and the dealer’s reply with it.'],['+','Spare Parts','When the dealer’s Jack knocks one of your cards off, it comes back to your hand.'],['−','No Organics','He’s a robot. He can’t carry or use chems.']]};
@@ -180,7 +180,7 @@ CHARS.benny={name:'Benny',tag:'Chairmen boss · checkered suit',bio:'Ring-a-ding
 CHARS.vaultdweller={name:'Vault Dweller',tag:'Vault 13 · blue and gold',bio:'Born and raised underground. Sent out with a canteen and a deadline to save everyone they know.',locked:true,unlock:'Save Vault 13 on the Water Chip run.',
   traits:[['+','Tag Skills','At the start of every run, choose 1 of 3 perks for free.'],['+','Vault Rations','A free Saddlebag bundle at every trading post.'],['−','Fresh Out of the Vault','Starts every run with 5 fewer caps.']]};
 CHARS.harold={name:'Harold',tag:'Ghoul · has a tree named Bob',bio:'An old ghoul with a tree growing out of his head. He named it Bob. They get along.',locked:true,unlock:'On the Water Chip run, beat Set at Necropolis without losing a table.',
-  traits:[['+','Bob the Tree','Once per hand, regrow the last card the dealer knocked off your caravans.'],['+','Rad-Rich','Neon cards pay double.'],['−','Old Bones','Holds 4 cards instead of 5.']]};
+  traits:[['+','Bob the Tree','Once per hand, regrow the last card the dealer knocked off your caravans.'],['+','Rad-Rich','Neon cards pay double.'],['+','Bob’s Shade','His caravans sell up to 27.'],['−','Old Bones','Holds 4 cards instead of 5.']]};
 const CHAR_ORDER=['vladmira','nuke','chevy','ronald','matt','snipsnip','threedog','benny','vaultdweller','harold','greg','jeanita'];
 const CHAR_BIO={
   vladmira:{stats:[10,3,7,9,2,4,5],quote:'You want to arm-wrestle for it? No? Then deal.',
@@ -240,9 +240,9 @@ const charProgress=id=>id==='threedog'?[Math.min(3,new Set((meta.stripBy||[]).fi
 const charProgressHTML=id=>{const p=charProgress(id);return p?` <b class="num">${p[0]} / ${p[1]}</b>`:'';};
 const isChar=id=>meta&&meta.char===id;
 const chemMax=()=>chemCap(specialChar());
-const disc=n=>{let m=SPX.discount(sp('C'));if(runLive()){const r=meta.run;if(r.halfShop)m*=0.5;if(r.tier==='gold')m*=1.25;}return Math.max(1,Math.ceil(Math.round(n*m*1000)/1000));};   // rounded first: 100*1.1 is 110.00000000000001
+const disc=n=>{let m=SPX.discount(sp('C'));if(runLive()){if(isChar('nuke'))m*=1.2;const r=meta.run;if(r.halfShop)m*=0.5;if(r.tier==='gold')m*=1.25;}return Math.max(1,Math.ceil(Math.round(n*m*1000)/1000));};   // rounded first: 100*1.1 is 110.00000000000001
 const runLive=()=>!!(meta&&meta.run&&meta.run.phase!=='over');
-const winMult=()=>isChar('nuke')?0.8:isChar('chevy')?0.9:isChar('jeanita')?0.85:1;
+const winMult=()=>1;   // character drawbacks are mechanical now (see each character's traits), not a cut of winnings
 
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const perkSlots=()=>runLive()?3+(meta.run.stop>=3?1:0)+(meta.run.stop>=4?1:0)+(isChar('chevy')?1:0):2+(meta.beaten.length>=4?1:0)+(meta.beaten.length>=8?1:0)+(isChar('chevy')?1:0);
