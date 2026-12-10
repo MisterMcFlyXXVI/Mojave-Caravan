@@ -113,7 +113,7 @@ const LOOKS={
     {id:'waterchip',name:'Water Chip',art:true,unlock:'wc_saved'},
     {id:'cathedral',name:'Children of the Cathedral',art:true,unlock:'wc_100'},
     {id:'junktown',name:'Junktown',art:true,unlock:'wc_both'}],
-  mat:[{id:'leather',name:'Saddle leather'},{id:'felt',name:'Casino felt',unlock:'camp_first'},{id:'navy',name:'Midnight felt',unlock:'highroller'},{id:'wood',name:'Barn wood',unlock:'trophy3'},{id:'desert',name:'Desert sand',unlock:'beyond5'}],
+  mat:[{id:'saloon',name:'Saloon planks'},{id:'leather',name:'Saddle leather'},{id:'felt',name:'Casino felt',unlock:'camp_first'},{id:'navy',name:'Midnight felt',unlock:'highroller'},{id:'wood',name:'Barn wood',unlock:'trophy3'},{id:'desert',name:'Desert sand',unlock:'beyond5'}],
 };
 const lookUnlocked=item=>!item.unlock||!!(meta.ach&&meta.ach[item.unlock])||meta.look.unlocked.includes(item.id);
 const backReward=achId=>LOOKS.back.find(b=>b.unlock===achId);

@@ -24,7 +24,8 @@ function migrate(m){
   if(m.tutorialDone==null)m.tutorialDone=false;
   if(m.roadTutDone==null)m.roadTutDone=false;
   m.ach=m.ach||{}; if(m.char===undefined)m.char=null; m.stripBy=m.stripBy||[]; m.path=m.path||{}; m.opt=Object.assign({speed:'normal',dust:true,confirm:true,sound:true,haptics:true},m.opt||{}); m.st=Object.assign({hands:0,wins:0,kings:0,jacks:0,bounties:0,chems:0},m.st||{});
-  m.look=Object.assign({font:'deco',face:'bone',back:'sunburst',mat:'leather',four:false,unlocked:[]},m.look||{});
+  m.look=Object.assign({font:'deco',face:'bone',back:'sunburst',mat:'saloon',four:false,unlocked:[]},m.look||{});
+  if(!m.look.matV){m.look.matV=1;if(m.look.mat==='leather')m.look.mat='saloon';} // the saloon planks became the default table; anyone still on the old default moves over once (leather stays pickable)
   if(m.starter===undefined)m.starter=(m.wins||m.losses||(m.beaten&&m.beaten.length))?'legacy':null;
   m.classic=Object.assign({deck:null,wins:0,losses:0,rec:{},camp:null},m.classic||{});
   if(typeof m.caps!=='number'||m.caps<0)m.caps=0;

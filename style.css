@@ -969,3 +969,37 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
 .charstrip .radiobtn .radio-txt{display:inline-block}
 .has-sp-radio .charstrip .radiobtn .radio-txt{display:none}
 .prehand .gritpips{font-size:14px}
+
+/* =====================================================================
+   Table surfaces, card physicality and Fallout atmosphere
+   (Blender renders in assets/props/; every layer has a plain-CSS fallback)
+   ===================================================================== */
+/* default table = saloon planks; baize on the Strip / High Stakes (html[data-venue] is set in match.js) */
+[data-mat="saloon"]{--mat-bg:radial-gradient(ellipse at 50% 42%,#00000000 0%,#000000a8 92%),repeating-linear-gradient(0deg,#0000006a 0 2px,transparent 2px 40px),repeating-linear-gradient(90deg,#00000020 0 1px,transparent 1px 7px),linear-gradient(90deg,#5c3a22,#42271a 38%,#573720 70%,#3e2516),#4a2c18}
+html.has-tbl-saloon[data-mat="saloon"]{--mat-bg:radial-gradient(ellipse at 50% 42%,#ffb64214 0%,#00000000 42%,#000000b4 98%),var(--tbl-saloon) 0 0/340px 340px,#4a2c18}
+html[data-venue="strip"][data-mat="saloon"]{--mat-bg:radial-gradient(ellipse at 50% 38%,#ffb64226 0%,#00000000 48%,#000000b0 98%),var(--tex-grain) 0 0/200px 200px,radial-gradient(ellipse at 50% 45%,#146a44 0%,#0a3624 88%)}
+html.has-tbl-strip[data-venue="strip"][data-mat="saloon"]{--mat-bg:radial-gradient(ellipse at 50% 38%,#ffb6423a 0%,#00000000 48%,#000000c0 99%),var(--tbl-strip) 0 0/300px 300px,#0d4a2e}
+/* played cards: one lamp overhead-front, so shadows fall down and slightly away */
+.entry{filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+/* sun-bleached cardstock: faint fibrous grain (SVG feTurbulence, ~5% opacity) over every card face */
+:root{--tex-cardgrain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85 .6' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .30  0 0 0 0 .21  0 0 0 0 .10  0 0 0 2.2 -.75'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)' opacity='.055'/%3E%3C/svg%3E")}
+.card:not(.joker):not(.back){background:var(--tex-cardgrain) 0 0/140px 140px, var(--tex-wear) 0 0/100% 100%, var(--tex-paper) 0 0/160px 160px, var(--card-bg)}
+.card.face:not(.joker):not(.back){background:var(--tex-cardgrain) 0 0/140px 140px, var(--tex-wear) 0 0/100% 100%, var(--tex-paper) 0 0/160px 160px, var(--face-bg)}
+/* decks sit on the table: the rendered stack goes under each pile */
+.deckpile{isolation:isolate}
+.has-sp-deck .deckpile::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(var(--cw) * .07 + 3px);width:calc(var(--cw) * 1.75);aspect-ratio:1;transform:translateX(-50%);background:var(--sp-deck) center/contain no-repeat;pointer-events:none;opacity:.95}
+/* saloon lamp vignette + CRT scanlines (inside #ambience, so they follow the "Saloon lighting" option) */
+#ambience .lampvig{position:absolute;inset:0;background:radial-gradient(ellipse 62% 52% at 50% 36%,rgba(255,182,66,.08),transparent 72%),radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.5) 100%)}
+#ambience .crt{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)}
+/* Pip-Boy amber phosphor on the digital readouts */
+.lhead .v,.rb.sell,.capstack b,[data-capsval],.mbar .opp small,.pilecount,.result .gain{text-shadow:0 0 8px rgba(255,182,66,.45)}
+/* SOLD stamp: wobbly rotation per lane + distressed ink edges + a puff of dust on impact */
+.stampmark{transform:translate(-50%,-50%) rotate(calc(-14deg + var(--sr,0deg)));filter:url(#worn)}
+@keyframes stampin{0%{transform:translate(-50%,-50%) rotate(calc(-30deg + var(--sr,0deg))) scale(3);opacity:0}60%{opacity:.95}100%{transform:translate(-50%,-50%) rotate(calc(-14deg + var(--sr,0deg))) scale(1);opacity:.82}}
+.puff{position:fixed;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#dcc596 0%,#a98d5f99 55%,transparent 72%)}
+/* bust / Joker: 180ms red-cyan split + warm amber flash */
+.aberr{animation:aberr .18s steps(3,end)}
+.lane.bustshake.aberr{animation:bustshake .55s, aberr .18s steps(3,end)}
+@keyframes aberr{0%{text-shadow:3px 0 #ff2a3a,-3px 0 #2affff;box-shadow:3px 0 0 #ff2a3acc,-3px 0 0 #2affffcc,0 0 24px #ffb64299}55%{text-shadow:2px 0 #ff2a3a,-2px 0 #2affff;box-shadow:2px 0 0 #ff2a3a88,-2px 0 0 #2affff88}100%{text-shadow:0 0 0 transparent;box-shadow:0 0 0 0 transparent}}
+.ambflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,182,66,.30),rgba(255,182,66,.07) 70%,transparent);mix-blend-mode:screen}
+@media (prefers-reduced-motion: reduce){.aberr,.lane.bustshake.aberr{animation:none}.stampmark.fresh{animation:none}}

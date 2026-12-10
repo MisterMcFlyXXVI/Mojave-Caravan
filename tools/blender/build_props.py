@@ -544,12 +544,180 @@ def make_nuke(coll):
     rvj = join(rv, 'Rivets'); give(rvj, steel); objs.append(rvj)
     return objs, 14
 
+# ------------------------------------------------------------------ prop 5: deck stack
+def rounded_rect(w, h, r, n=8):
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        for k in range(n + 1):
+            a = math.radians(a0 + 90 * k / n); pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+def make_deck(coll):
+    CW, CH, T, R, N = 6.35, 8.89, .056, .42, 28
+    paper = [worn(f'CardEdge{i}', rgb(*c), metal=rgb(*c), prough=.8, edge=.05, chip=.2, scale=3, dust=.35, dirt=.9, seed=60 + i, metallic_wear=False,
+                  bump=.5, bare_edge_only=True, wear_bias=-1.0) for i, c in enumerate(((226, 212, 180), (214, 198, 164), (232, 220, 190)))]
+    def back(b):
+        x, y, z = b.xyz(b.obj)
+        r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', x, x), b.math('MULTIPLY', y, y)))
+        ang = b.math('ARCTAN2', y, x)
+        ray = b.ramp(b.math('FRACT', b.math('ADD', b.math('MULTIPLY', ang, 18 / (2 * math.pi)), 20.0)), [(0, 0), (.499, 0), (.5, 1), (1, 1)])
+        col = b.mix(ray, rgb(98, 42, 30), rgb(64, 27, 21))
+        bx = b.math('DIVIDE', b.math('ABSOLUTE', x), CW / 2); by = b.math('DIVIDE', b.math('ABSOLUTE', y), CH / 2)
+        bd = b.math('MAXIMUM', bx, by)
+        col = b.mix(b.ramp(bd, [(.855, 0), (.865, 1), (.89, 1), (.90, 0)]), col, rgb(240, 160, 70))     # amber keyline
+        col = b.mix(b.ramp(bd, [(.915, 0), (.925, 1)]), col, rgb(228, 214, 182))                     # cream margin
+        dia = b.math('ADD', b.math('DIVIDE', b.math('ABSOLUTE', x), 2.0), b.math('DIVIDE', b.math('ABSOLUTE', y), 2.9))
+        col = b.mix(b.ramp(dia, [(.96, 1), (1.0, 0)]), col, rgb(236, 150, 60))                       # diamond medallion
+        col = b.mix(b.ramp(dia, [(.55, 1), (.58, 0)]), col, rgb(52, 22, 17))
+        col = b.mix(b.ramp(r, [(.34, 1), (.38, 0)]), col, rgb(244, 176, 84))                         # hub
+        return col
+    backm = worn('DeckBack', back, metal=rgb(226, 212, 180), prough=.62, edge=.06, chip=.3, scale=1.5, dust=.15, dirt=.6, seed=70, metallic_wear=False,
+                 bump=.35, wear_bias=-.05)
+    rnd = random.Random(26)
+    objs = []
+    for i in range(N):
+        bm = bmesh.new(); vs = [bm.verts.new((x, y, 0)) for x, y in rounded_rect(CW, CH, R)]
+        f = bm.faces.new(vs)
+        if f.normal.z < 0: f.normal_flip()
+        e = bmesh.ops.extrude_face_region(bm, geom=[f])
+        for v in [v for v in e['geom'] if isinstance(v, bmesh.types.BMVert)]: v.co.z += T
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        pm = 1 + rnd.randrange(3)
+        for fc in bm.faces: fc.material_index = 0 if (i == N - 1 and fc.normal.z > .9) else pm
+        me = bpy.data.meshes.new(f'card{i}'); bm.to_mesh(me); bm.free()
+        o = new_obj(f'card{i}', me, coll); bev(o, .012, 1, 40); smooth_by_angle(o, 30)
+        give(o, backm, *paper)
+        o.location = (rnd.uniform(-.09, .09), rnd.uniform(-.09, .09), i * T * 1.03)
+        o.rotation_euler = (0, 0, math.radians(rnd.uniform(-1.5, 1.5)))
+        objs.append(o)
+    return objs, 9
+
+# ------------------------------------------------------------------ seamless table surfaces
+TILE = 10.0   # world size of one tile; UVs come from object coords so the plane can overhang the camera frame
+
+def tnoise(b, su, sv, detail=4, rough=.5, w=0.0):
+    """Tileable noise over the plane's 0..1 UV: four blended samples, so the left/right and top/bottom edges match."""
+    u, v, _ = b.xyz(b.gen)
+    def N(du, dv):
+        return b.noise(b.comb(b.math('MULTIPLY', b.math('ADD', u, du), su), b.math('MULTIPLY', b.math('ADD', v, dv), sv), w), 1.0, detail, rough)
+    def sm(t): return b.math('MULTIPLY', b.math('MULTIPLY', t, t), b.math('SUBTRACT', 3.0, b.math('MULTIPLY', t, 2.0)))
+    fu, fv = sm(u), sm(v)
+    return b.fmix(fv, b.fmix(fu, N(0, 0), N(-1, 0)), b.fmix(fu, N(0, -1), N(-1, -1)))
+
+def hash1(b, x):
+    n = b.node('ShaderNodeTexWhiteNoise', noise_dimensions='1D'); b.put(n.inputs['W'], x); return n.outputs['Value']
+
+def saloon_material():
+    b = MB('SaloonPlanks'); b.gen = b.mapped(1 / TILE, loc=(.5, .5, 0)); u, v, _ = b.xyz(b.gen); ROWS = 8
+    rv = b.math('MULTIPLY', v, ROWS); row = b.math('FLOOR', rv); fv = b.math('FRACT', rv)
+    j = hash1(b, b.math('ADD', row, 3.0))
+    uu = b.math('MULTIPLY', b.math('SUBTRACT', u, j), 2.0)                      # two boards per row; their end joints sit at u=j and u=j+.5
+    seg = b.math('FLOOR', b.math('FRACT', b.math('SUBTRACT', u, j)) , None) if False else b.math('FLOOR', b.math('MULTIPLY', b.math('FRACT', b.math('SUBTRACT', u, j)), 2.0))
+    key = b.math('ADD', b.math('MULTIPLY', row, 2.0), seg); kh = hash1(b, b.math('ADD', key, 11.0))
+    mfr = b.math('FRACT', uu); dj = b.math('MINIMUM', mfr, b.math('SUBTRACT', 1.0, mfr))             # distance to an end joint (board units)
+    ds = b.math('MINIMUM', fv, b.math('SUBTRACT', 1.0, fv))                                          # distance to a long seam (plank units)
+    groove = b.math('MAXIMUM', b.ramp(ds, [(.0, 1), (.03, .9), (.07, 0)]), b.ramp(dj, [(.0, 1), (.004, .9), (.012, 0)]))
+    wv = b.math('MULTIPLY', kh, 40.0)
+    g1 = tnoise(b, 2.0, 46.0, 6, .58, wv); g2 = tnoise(b, 7.0, 150.0, 4, .5, b.math('ADD', wv, 5.0))
+    g = b.math('ADD', b.math('MULTIPLY', g1, .65), b.math('MULTIPLY', g2, .35))
+    blot = tnoise(b, 3.0, 3.0, 3, .5, 91.0)
+    wood = b.ramp(g, [(.30, rgb(40, 22, 11)), (.47, rgb(86, 50, 26)), (.60, rgb(122, 76, 40)), (.78, rgb(150, 100, 56))])
+    tint = b.math('ADD', .72, b.math('MULTIPLY', kh, .55))
+    vm = b.node('ShaderNodeVectorMath', operation='SCALE'); b.links.new(wood, vm.inputs[0]); b.put(vm.inputs[3], b.math('ADD', tint, b.math('MULTIPLY', b.math('SUBTRACT', blot, .5), .5)))
+    col = vm.outputs[0]
+    # dust settled in the seams, then scratches in the varnish
+    fine = tnoise(b, 90.0, 90.0, 2, .5)
+    dust = b.math('MULTIPLY', b.ramp(ds, [(.015, 0), (.05, 1), (.13, 0)]), b.ramp(fine, [(.3, .25), (.7, 1)]))
+    dust = b.math('MAXIMUM', dust, b.math('MULTIPLY', b.ramp(dj, [(.002, 0), (.006, 1), (.02, 0)]), .7))
+    col = b.mix(b.math('MULTIPLY', dust, .75), col, rgb(150, 124, 88))
+    col = b.mix(b.math('MULTIPLY', groove, .8), col, rgb(10, 5, 3))
+    sc1 = b.ramp(tnoise(b, 1.2, 80.0, 1, .5, 7.0), [(.665, 0), (.675, 1)]); sc2 = b.ramp(tnoise(b, 90.0, 1.6, 1, .5, 19.0), [(.675, 0), (.685, 1)])
+    scr = b.math('MAXIMUM', sc1, sc2)
+    col = b.mix(b.math('MULTIPLY', scr, .16), col, rgb(196, 150, 100))
+    # water rings: wrap-aware distance to a few centres
+    ring = 0.0
+    for (cu, cv, R, w) in ((.28, .30, .085, .006), (.31, .33, .07, .005), (.74, .70, .09, .007), (.12, .82, .075, .005)):
+        dx = b.math('WRAP', b.math('SUBTRACT', u, cu), -.5, .5); dy = b.math('WRAP', b.math('SUBTRACT', v, cv), -.5, .5)
+        d = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', dx, dx), b.math('MULTIPLY', dy, dy)))
+        broken = b.ramp(tnoise(b, 30.0, 30.0, 2, .5, 23.0), [(.25, .2), (.6, 1)])
+        rr = b.math('MULTIPLY', b.ramp(b.math('ABSOLUTE', b.math('SUBTRACT', d, R)), [(0, 1), (w, .8), (w * 2.4, 0)]), broken)
+        ring = b.math('MAXIMUM', ring, rr)
+    col = b.mix(b.math('MULTIPLY', ring, .55), col, rgb(26, 14, 7))
+    rough = b.math('ADD', .30, b.math('ADD', b.math('MULTIPLY', scr, .4), b.math('MULTIPLY', dust, .5)))
+    rough = b.math('ADD', rough, b.math('MULTIPLY', ring, .25), clamp=True)
+    h = b.math('SUBTRACT', b.math('ADD', b.math('MULTIPLY', g, .55), b.math('MULTIPLY', fine, .08)), b.math('MULTIPLY', groove, 1.4))
+    p = b.principled(Base_Color=col, Roughness=rough)
+    p.inputs['Coat Weight'].default_value = .6; p.inputs['Coat Roughness'].default_value = .18
+    b.links.new(b.bump(h, 1.1, .05), p.inputs['Normal'])
+    return b.mat
+
+def baize_material():
+    b = MB('CasinoBaize'); b.gen = b.mapped(1 / TILE, loc=(.5, .5, 0)); u, v, _ = b.xyz(b.gen)
+    big = tnoise(b, 3.0, 3.0, 5, .55, 3.0); mid = tnoise(b, 14.0, 14.0, 4, .5, 8.0); fine = tnoise(b, 160.0, 160.0, 2, .5, 1.0)
+    col = b.mix(b.ramp(big, [(.35, 0), (.65, 1)]), rgb(8, 70, 44), rgb(18, 104, 64))
+    two = 2 * math.pi
+    wx = b.math('SINE', b.math('MULTIPLY', u, two * 240)); wy = b.math('SINE', b.math('MULTIPLY', v, two * 240))
+    weave = b.math('ADD', b.math('MULTIPLY', wx, wy), b.math('MULTIPLY', b.math('ADD', wx, wy), .35))
+    col = b.mix(b.math('MULTIPLY', b.ramp(weave, [(-1, 0), (1, 1)]), .35), col, rgb(4, 40, 24))
+    # crimson diamond lattice, faded
+    m1 = b.math('ABSOLUTE', b.math('SUBTRACT', b.math('FRACT', b.math('MULTIPLY', b.math('ADD', u, v), 6.0)), .5))
+    m2 = b.math('ABSOLUTE', b.math('SUBTRACT', b.math('FRACT', b.math('MULTIPLY', b.math('SUBTRACT', u, v), 6.0)), .5))
+    lat = b.math('MAXIMUM', b.ramp(m1, [(.474, 0), (.494, 1)]), b.ramp(m2, [(.474, 0), (.494, 1)]))
+    lat = b.math('MULTIPLY', lat, b.ramp(mid, [(.30, .35), (.65, .95)]))
+    col = b.mix(b.math('MULTIPLY', lat, .8), col, rgb(150, 20, 34))
+    # chalk smudges and rubbed-bare patches
+    chalk = b.ramp(tnoise(b, 7.0, 7.0, 4, .6, 17.0), [(.66, 0), (.80, 1)])
+    col = b.mix(b.math('MULTIPLY', chalk, .30), col, rgb(206, 204, 188))
+    worn_ = b.ramp(tnoise(b, 4.0, 4.0, 4, .5, 29.0), [(.60, 0), (.76, 1)])
+    col = b.mix(b.math('MULTIPLY', worn_, .38), col, rgb(52, 120, 82))
+    col = b.mix(b.math('MULTIPLY', b.ramp(fine, [(.4, 0), (.8, 1)]), .18), col, rgb(30, 130, 82))
+    p = b.principled(Base_Color=col, Roughness=.93)
+    p.inputs['Sheen Weight'].default_value = .9; p.inputs['Sheen Roughness'].default_value = .45
+    p.inputs['Sheen Tint'].default_value = (*rgb(120, 200, 150), 1)
+    b.links.new(b.bump(b.math('ADD', b.math('MULTIPLY', weave, .5), b.math('MULTIPLY', fine, .9)), .55, .02), p.inputs['Normal'])
+    return b.mat
+
+def make_seamless(path):
+    """Belt and braces: report how well the opposite edges match (a seam shows up as an edge step bigger than a normal pixel step)."""
+    try:
+        from PIL import Image
+        import numpy as np
+        a = np.asarray(Image.open(path).convert('RGB')).astype('float')
+        e_x = abs(a[:, 0] - a[:, -1]).mean(); n_x = abs(a[:, 1:] - a[:, :-1]).mean()
+        e_y = abs(a[0] - a[-1]).mean(); n_y = abs(a[1:] - a[:-1]).mean()
+        print(f'seam check {os.path.basename(path)}: wrap step x={e_x:.2f} (normal {n_x:.2f}), y={e_y:.2f} (normal {n_y:.2f})')
+    except Exception as ex:
+        print('seam check skipped:', ex)
+
+def render_table(key, samples, preview, outdir):
+    fname, mat = {'saloon': ('table_saloon', saloon_material), 'strip': ('table_strip', baize_material)}[key]
+    R = 512 if preview else 1024
+    sc = reset((R, R)); sc.cycles.samples = samples
+    sc.render.film_transparent = False; sc.render.image_settings.color_mode = 'RGB'; sc.render.image_settings.color_depth = '8'
+    coll = bpy.data.collections.new(key); sc.collection.children.link(coll)
+    SZ = TILE; bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=160, y_segments=160, size=SZ * .6)
+    me = bpy.data.meshes.new('table'); bm.to_mesh(me); bm.free()
+    o = new_obj('Table', me, coll); o.scale = (1, 1, 1); w = o.dimensions.x; o.scale = (SZ * 1.2 / w, SZ * 1.2 / w, 1)
+    o.data.materials.append(mat())
+    # warm amber key (overhead lamp), dusty-blue rim, as in the prop rig; suns keep the light even so the tile stays seamless
+    def sun(name, direction, col, strength):
+        d = bpy.data.lights.new(name, 'SUN'); d.energy = strength; d.color = col; d.angle = math.radians(6)
+        L = new_obj(name, d, coll); L.rotation_euler = (-Vector(direction)).to_track_quat('-Z', 'Y').to_euler(); return L
+    sun('Key_Amber', (-.55, -.6, .9), hexc('#ffb642'), 3.4 if key == 'saloon' else 1.7)
+    if key == 'strip': sun('Fill', (.2, -.5, 1.0), rgb(255, 244, 228), 2.4)
+    sun('Rim_Blue', (.8, .5, .35), hexc('#8ab4f8'), .55)
+    cd = bpy.data.cameras.new('Cam'); cd.type = 'ORTHO'; cd.ortho_scale = SZ; cam = new_obj('Cam', cd, sc.collection)
+    cam.location = (0, 0, 20); cam.rotation_euler = (0, 0, 0); sc.camera = cam
+    os.makedirs(outdir, exist_ok=True); sc.render.filepath = os.path.join(outdir, fname + '.png')
+    bpy.ops.render.render(write_still=True); print('wrote', sc.render.filepath); make_seamless(sc.render.filepath)
+
 # ------------------------------------------------------------------ driver
 PROPS = {
     'caps':   ('caps_stack',      make_caps,  (512, 512),  dict(yaw=0)),
     'radio':  ('tabletop_radio',  make_radio, (1024, 512), dict(yaw=-14)),
     'shells': ('shotgun_shells',  make_shells, (512, 512), dict(yaw=0)),
     'nuke':   ('mini_nuke',       make_nuke,  (512, 512),  dict(yaw=10)),
+    'deck':   ('deck_stack',      make_deck,  (512, 512),  dict(yaw=-8)),
 }
 
 def render_prop(key, samples, preview, outdir):
@@ -575,6 +743,9 @@ if __name__ == '__main__':
     samples = 40 if preview else 160
     for a in argv:
         if a.startswith('--samples='): samples = int(a.split('=')[1])
-    keys = [a for a in argv if a in PROPS] or list(PROPS)
+    keys = [a for a in argv if a in PROPS or a == 'table'] or list(PROPS) + ['table']
     outdir = os.environ.get('PROP_OUT', '') or (os.path.join('/tmp', 'prop_preview') if preview else OUT)
-    for k in keys: render_prop(k, samples, preview, outdir)
+    for k in keys:
+        if k == 'table':
+            for t in ('saloon', 'strip'): render_table(t, samples, preview, outdir)
+        else: render_prop(k, samples, preview, outdir)

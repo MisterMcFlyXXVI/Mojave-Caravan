@@ -263,42 +263,79 @@ function propsHTML(){
   return `<div class="barrail" aria-hidden="true"><img src="${PROPS.url}" alt="">${PROPS.glows.map(g=>`<span class="glowdot" style="left:${g.x/PROP_W*100}%;top:${g.y/PROP_H*100}%;--gc:${g.c};--gs:${g.s/PROP_W*100}%"></span>`).join('')}</div>`;
 }
 
-// --- dust motes drifting across the screen ---
+// --- dust motes drifting through a diagonal saloon light beam (30fps, pauses itself) ---
 function startDust(){
-  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const c=document.getElementById('dustfx');if(!c||reduce)return;
-  const x=c.getContext('2d');let W=0,H=0,dpr=1;
-  const P=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.6+.4,a:Math.random()*.25+.06,vx:Math.random()*.00025+.00008,vy:(Math.random()-.6)*.00012,w:Math.random()*6}));
+  const c=document.getElementById('dustfx');if(!c)return;
+  const mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  const x=c.getContext('2d');let W=0,H=0,dpr=1,last=0,t=0,cleared=true;
+  // beam: a band running from the top-left lamp down to the lower right; bx(y) is its centre line at height y
+  const bx=y=>W*(.22+.5*y/H),bw=()=>W*.2;
+  const P=Array.from({length:72},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.5+.4,a:Math.random()*.22+.06,vx:Math.random()*.0002+.00006,vy:(Math.random()-.55)*.0001,w:Math.random()*6}));
   const size=()=>{dpr=window.devicePixelRatio||1;W=window.innerWidth;H=window.innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);};
   size();window.addEventListener('resize',size);
-  let t=0;const tick=()=>{if(!document.hidden){t+=1;x.clearRect(0,0,W,H);
-    if(typeof meta!=='undefined'&&meta&&meta.opt&&meta.opt.dust===false){requestAnimationFrame(tick);return;}
-    for(const p of P){p.x+=p.vx;p.y+=p.vy+Math.sin((t/90)+p.w)*.00006;if(p.x>1.02)p.x=-.02;if(p.y<-.02)p.y=1.02;if(p.y>1.02)p.y=-.02;
-      x.fillStyle=`rgba(232,205,160,${p.a})`;x.beginPath();x.arc(p.x*W,p.y*H,p.s,0,7);x.fill();}}
-    requestAnimationFrame(tick);};
+  const off=()=>document.hidden||(mq&&mq.matches)||!meta_ok()||meta.opt.dust===false||meta.opt.motion===false;
+  const meta_ok=()=>typeof meta!=='undefined'&&meta&&meta.opt;
+  const tick=ts=>{requestAnimationFrame(tick);
+    if(ts-last<33)return;last=ts;               // ~30fps
+    if(off()){if(!cleared){x.clearRect(0,0,W,H);cleared=true;}return;}
+    cleared=false;t+=1;x.clearRect(0,0,W,H);
+    {const len=Math.hypot(.5*W,H),nx=H/len,ny=-.5*W/len,hw=bw()*nx,cx0=bx(H/2),g=x.createLinearGradient(cx0-nx*hw,H/2-ny*hw,cx0+nx*hw,H/2+ny*hw);g.addColorStop(0,'rgba(255,196,110,0)');g.addColorStop(.5,'rgba(255,196,110,.05)');g.addColorStop(1,'rgba(255,196,110,0)');
+      x.save();x.fillStyle=g;x.beginPath();x.moveTo(bx(0)-bw(),0);x.lineTo(bx(0)+bw(),0);x.lineTo(bx(H)+bw(),H);x.lineTo(bx(H)-bw(),H);x.closePath();x.fill();x.restore();}
+    for(const p of P){p.x+=p.vx;p.y+=p.vy+Math.sin((t/70)+p.w)*.00008;if(p.x>1.02)p.x=-.02;if(p.y<-.02)p.y=1.02;if(p.y>1.02)p.y=-.02;
+      const px=p.x*W,py=p.y*H,d=Math.abs(px-bx(py))/bw(),lit=Math.max(0,1-d*d);   // 1 inside the beam, falling off to 0
+      const a=p.a*(.35+1.6*lit);x.fillStyle=lit>.25?`rgba(255,206,130,${Math.min(.8,a)})`:`rgba(232,205,160,${a})`;
+      x.beginPath();x.arc(px,py,p.s*(1+lit*.5),0,7);x.fill();}};
   requestAnimationFrame(tick);
 }
 
-// Unlockable card back art: cardbacks/<id>.png|jpg|jpeg|webp, with a placeholder until it's uploaded.
-function backPlaceholder(name){
-  const W=240,H=336,[c,x]=mkCanvas(W,H);
-  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a2618');g.addColorStop(1,'#1b110b');x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.strokeStyle='#c9a25a';x.lineWidth=3;rrect(x,12,12,W-24,H-24,10);x.stroke();x.lineWidth=1;rrect(x,20,20,W-40,H-40,7);x.stroke();
-  x.fillStyle='#e6c171';x.textAlign='center';x.font='22px Limelight, Georgia, serif';
-  const words=name.toUpperCase().split(' ');let line='',lines=[];for(const w of words){if((line+' '+w).trim().length>11){lines.push(line.trim());line=w;}else line+=' '+w;}lines.push(line.trim());
-  lines.forEach((l,i)=>x.fillText(l,W/2,H/2-((lines.length-1)*14)+i*28));
-  return c.toDataURL();
+// Unlockable card back art: cardbacks/<id>.png|jpg|jpeg|webp. Until a real file loads (or if it is missing / misnamed),
+// every pack shows a generated 1950s Mojave casino back in its own colours; the loader below swaps the real image in on success.
+const BACK_PALETTE={ // [field, accent]
+  vault13:['#1d4f8c','#f2d34a'],goldencaps:['#5e4210','#f6cf5b'],nukacola:['#a3201d','#f3e9d2'],tops:['#2a1646','#f0b84b'],gomorrah:['#5a0f1f','#e8b84a'],
+  fisto:['#7a2b16','#f0d9a0'],sierramadre:['#3b3320','#e5b940'],zeta:['#123c3b','#7df0d6'],gnr:['#3a2a14','#e8c46a'],ultraluxe:['#5b1b3d','#f1cf7a'],
+  brotherhood:['#2b3034','#c9a25a'],lucky38:['#14263f','#f5c04a'],dogmeat:['#4a3420','#d9a15a'],tunnelsnakes:['#17331f','#e8d36a'],uraniumfever:['#16361a','#8dff5a'],
+  greatkhans:['#4a1a12','#e6b04a'],ncr:['#21404f','#e0b84a'],legion:['#5c1410','#d8a03c'],waterchip:['#1a3f66','#8fd4ff'],cathedral:['#2a2330','#d8c690'],junktown:['#4b3a22','#c97f3a']};
+const BACK_DEFAULT=['#3a2618','#c9a25a']; // weathered parchment ground, brass line-work, Mojave-amber pips
+const _backFb={};
+function renderCardBackFallback(packId){
+  if(_backFb[packId])return _backFb[packId];
+  const [field,acc]=BACK_PALETTE[packId]||BACK_DEFAULT, W=240, H=336, cx=W/2, cy=H/2;
+  const star=(x,y,R,r,n,rot=0)=>{let d='';for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n-Math.PI/2,q=i%2?r:R;d+=(i?'L':'M')+(x+Math.cos(a)*q).toFixed(1)+' '+(y+Math.sin(a)*q).toFixed(1);}return d+'Z';};
+  const cog=(()=>{let d='';const n=16;for(let i=0;i<n*2;i++){const a=i*Math.PI/n,q=i%2?38:45;d+=(i?'L':'M')+(cx+Math.cos(a)*q).toFixed(1)+' '+(cy+Math.sin(a)*q).toFixed(1);}return d+'Z';})();
+  const scroll=(sy,f)=>`<g transform="translate(${cx} ${sy}) scale(1 ${f})" fill="none" stroke="${acc}" stroke-width="1.6" stroke-linecap="round"><path d="M0 0C14-10 30-10 38 0C44 8 54 6 56 0M0 0C-14-10-30-10-38 0C-44 8-54 6-56 0"/><path d="M0 7C10 14 22 14 28 8M0 7C-10 14-22 14-28 8" stroke-width="1"/><circle cx="0" cy="-2" r="2.6" fill="${acc}"/></g>`;
+  const pips=[[30,30],[W-30,30],[30,H-30],[W-30,H-30]].map(([x,y])=>`<path d="${star(x,y,11,4.6,8)}" fill="${acc}"/><circle cx="${x}" cy="${y}" r="2.2" fill="${field}"/>`).join('');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+<defs>
+<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .25  0 0 0 0 .16  0 0 0 0 .08  0 0 0 .9 -.28"/></filter>
+<filter id="d" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="9" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2"/></filter>
+<pattern id="l" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H18M0 0V18" stroke="${acc}" stroke-opacity=".2" stroke-width=".9" fill="none"/><circle cx="9" cy="9" r="1.2" fill="${acc}" fill-opacity=".22"/></pattern>
+<radialGradient id="v" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>
+<rect width="${W}" height="${H}" fill="#e9dcbc"/>
+<rect x="9" y="9" width="${W-18}" height="${H-18}" rx="11" fill="${field}"/>
+<rect x="9" y="9" width="${W-18}" height="${H-18}" rx="11" fill="url(#l)"/>
+<g filter="url(#d)" fill="none" stroke="${acc}"><rect x="17" y="17" width="${W-34}" height="${H-34}" rx="8" stroke-width="2.6"/><rect x="24" y="24" width="${W-48}" height="${H-48}" rx="5" stroke-width="1" stroke-dasharray="7 2 3 2"/></g>
+${pips}
+${scroll(64,1)}${scroll(H-64,-1)}
+<g filter="url(#d)"><path d="M${cx} ${cy-92}L${cx+58} ${cy}L${cx} ${cy+92}L${cx-58} ${cy}Z" fill="none" stroke="${acc}" stroke-width="2.4"/><path d="M${cx} ${cy-80}L${cx+50} ${cy}L${cx} ${cy+80}L${cx-50} ${cy}Z" fill="${field}" stroke="${acc}" stroke-width="1"/>
+<path d="${cog}" fill="${acc}" fill-opacity=".92"/><circle cx="${cx}" cy="${cy}" r="33" fill="${field}" stroke="${acc}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="${acc}" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="${star(cx,cy,22,9,8,Math.PI/8)}" fill="${acc}"/><circle cx="${cx}" cy="${cy}" r="4.2" fill="${field}"/></g>
+<path d="M${cx-86} ${cy}h22M${cx+64} ${cy}h22" stroke="${acc}" stroke-width="1.6"/><circle cx="${cx-92}" cy="${cy}" r="2.6" fill="${acc}"/><circle cx="${cx+92}" cy="${cy}" r="2.6" fill="${acc}"/>
+<rect width="${W}" height="${H}" rx="11" fill="url(#v)"/>
+<rect width="${W}" height="${H}" filter="url(#g)" opacity=".5"/>
+</svg>`;
+  const url='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
+  return _backFb[packId]=url;
 }
 function loadBackArt(){
   const css=[],exts=['png','jpg','jpeg','webp','PNG','JPG','JPEG'];
   for(const b of LOOKS.back.filter(b=>b.art)){
-    document.documentElement.style.setProperty('--back-'+b.id,`url(${backPlaceholder(b.name)})`);
+    document.documentElement.style.setProperty('--back-'+b.id,`url(${renderCardBackFallback(b.id)})`);
     css.push(`[data-back="${b.id}"]{--back-bg:var(--back-${b.id}) center/cover no-repeat, #1b110b;--back-border:#00000099}`);
     const tryExt=n=>{if(n>=exts.length)return;const im=new Image();im.onload=()=>document.documentElement.style.setProperty('--back-'+b.id,`url(${im.src})`);im.onerror=()=>tryExt(n+1);im.src=`cardbacks/${b.id}.${exts[n]}`;};
     tryExt(0);
   }
   const st=document.createElement('style');st.textContent=css.join('\n');document.head.appendChild(st);
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const b of LOOKS.back.filter(b=>b.art)){const cur=getComputedStyle(document.documentElement).getPropertyValue('--back-'+b.id);if(cur.includes('data:'))document.documentElement.style.setProperty('--back-'+b.id,`url(${backPlaceholder(b.name)})`);}});
 }
 function initArt(){
   try{loadBackArt();}catch(e){}
@@ -693,7 +730,9 @@ window.addEventListener('resize',()=>{if(screen!=='match')drawSky();});
 // ---------- 3D prop sprites: assets/props/*.png (Blender renders, source in tools/blender/build_props.py) ----------
 // Every sprite is optional. One is only switched on (html.has-sp-<id> + the --sp-<id> CSS variable) after its PNG has
 // really loaded, so a missing/blocked file leaves each spot on its CSS or text stand-in and nothing breaks.
-const SPRITES={caps:'caps_stack',radio:'tabletop_radio',shells:'shotgun_shells',nuke:'mini_nuke'};
+const SPRITES={caps:'caps_stack',radio:'tabletop_radio',shells:'shotgun_shells',nuke:'mini_nuke',deck:'deck_stack'};
+// Seamless table tiles (also Blender renders). Same rule: html.has-tbl-<id> + --tbl-<id> appear only once the PNG has loaded.
+const TABLE_TILES={saloon:'table_saloon',strip:'table_strip'};
 const spriteUrl=id=>`assets/props/${SPRITES[id]}.png`;
 (function loadSprites(){
   const h=document.documentElement;
@@ -701,6 +740,11 @@ const spriteUrl=id=>`assets/props/${SPRITES[id]}.png`;
     const im=new Image();
     im.onload=()=>{h.style.setProperty('--sp-'+id,`url("${spriteUrl(id)}")`);h.classList.add('has-sp-'+id);};
     im.src=spriteUrl(id);
+  }
+  for(const id of Object.keys(TABLE_TILES)){
+    const im=new Image(),url=`assets/props/${TABLE_TILES[id]}.png`;
+    im.onload=()=>{h.style.setProperty('--tbl-'+id,`url("${url}")`);h.classList.add('has-tbl-'+id);};
+    im.src=url;
   }
 })();
 const spr=(id,cls)=>`<i class="sp sp-${id}${cls?' '+cls:''}" aria-hidden="true"></i>`;

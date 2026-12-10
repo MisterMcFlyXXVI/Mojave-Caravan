@@ -29,7 +29,7 @@ function laneHTML(side,l,lanes,selMoves,proj){
   const isBust=!hide&&v>r[1];
   return `<div class="lane${can?' can':''}${flash}${isBust?' isbust':''}" data-side="${side}" data-lane="${l}" ${can?'role="button" tabindex="0"':''} aria-label="${side==='p'?'Your':'Their'} caravan ${ROMAN[l]}${hide?'':`, value ${v}`}">
     <div class="lhead"><b class="v num ${vcls}" data-lv="${side}${l}" data-val="${hide?-1:v}">${hide&&cv.length?'??':v}</b><span class="dir">${arrow}${st.suit&&cv.length?SUIT_CH[st.suit]:''}</span>${tag}${proj['L'+l]!=null&&side==='p'?`<span class="proj ${pcls(proj['L'+l])}">→ ${proj['L'+l]}</span>`:''}</div>
-    <div class="stack" style="height:calc(var(--ch) + var(--off) * ${h})">${cv.length?entries:`<div class="slot">${ROMAN[l]}</div>`}${w===side&&G.over?`<div class="stampmark" data-k="${side}${l}">SOLD</div>`:''}</div>
+    <div class="stack" style="height:calc(var(--ch) + var(--off) * ${h})">${cv.length?entries:`<div class="slot">${ROMAN[l]}</div>`}${w===side&&G.over?`<div class="stampmark" data-k="${side}${l}" style="--sr:${(((hashStr('s'+side+l+'')%41)/10)-2).toFixed(1)}deg">SOLD</div>`:''}</div>
   </div>`;
 }
 // If a number card can go on a caravan only because of the suit rule (not its direction), say why.
@@ -100,7 +100,7 @@ function rulesBar(){
   if(isClassicish()||G.opp===-1)return '';
   const o=OPP(), R=G.rules, bits=[];
   const rp=rangeTxt(R.range.p), ra=rangeTxt(R.range.a);
-  bits.push(`<span class="rb">Sell ${rp===ra?rp:`you ${rp} · them ${ra}`}</span>`);
+  bits.push(`<span class="rb sell">Sell ${rp===ra?rp:`you ${rp} · them ${ra}`}</span>`);
   for(const h of o.house)bits.push(`<span class="rb house-chip">${HOUSE[h].name}</span>`);
   if(G.run)for(const id of (G.ruleIds||[]).filter((x,i,a)=>a.indexOf(x)===i))bits.push(`<span class="rb house-chip" title="${esc(BOSS_RULES[id].desc)}">${BOSS_RULES[id].name}</span>`);
   if(G.char&&CHARS[G.char])bits.push(`<span class="rb char-chip">${CHARS[G.char].name}</span>`);
@@ -326,11 +326,20 @@ function resultHTML(){
   </div></div>`;
 }
 
+// Which table surface: casino baize on the Strip and at High Stakes tables, saloon planks everywhere else.
+function venueOf(){
+  try{
+    if(screen!=='match'||!G)return 'saloon';
+    if(G.run){const r=run();if(r&&(r.stop>=RUN_STOPS.length-1||G.runTable===1))return 'strip';}
+    if(G.mode==='campaign'&&G.cd&&((typeof TOWNS!=='undefined'&&TOWNS[G.cd.ti]&&TOWNS[G.cd.ti].id==='strip')||G.cd.slot==='h'))return 'strip';
+  }catch(e){}
+  return 'saloon';
+}
 function render(){
   const wasMatch=document.body.dataset.screen==='match', prevSnap=wasMatch&&screen==='match'?snapMatch():null;
   const fxNow=G&&G.fx&&!G.fx.done?{...G.fx}:null, prevScreen=document.body.dataset.screen;
   document.getElementById('sky').style.display=screen==='match'?'none':'block';
-  document.body.dataset.screen=screen;
+  document.body.dataset.screen=screen;document.documentElement.dataset.venue=venueOf();
   const R={help:renderHelp,settings:renderSettings,custom:renderCustom,home:renderHome,road:renderRoadRun,shop:renderRoadRun,classic:renderClassic,build:renderBuild,match:renderMatch,campaign:renderCampaign,rundown:renderRundown,town:renderTown,journal:renderJournal,vendor:renderVendor,look:renderLook,ach:renderAch,pickchar:renderPickChar,office:renderOffice,codex:renderCodex};
   (R[screen]||renderHome)();
   if(screen!=='match')app.insertAdjacentHTML('afterbegin',topbarHTML());
