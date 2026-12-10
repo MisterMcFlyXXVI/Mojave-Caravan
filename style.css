@@ -940,15 +940,15 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
 .pip.off{opacity:.3;filter:grayscale(.85);transform:rotate(-62deg) translate(-.05em,.1em)}
 
 /* radio: sound-effects switch */
-.cornerrow{position:relative;height:0;z-index:2}
+.cornerrow{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .radiobtn{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--muted);font:inherit;-webkit-tap-highlight-color:transparent;line-height:0}
-.radiobtn .sp-radio{width:84px;height:42px;transition:filter .25s,transform .12s}
+.radiobtn .sp-radio{width:124px;height:62px;transition:filter .25s,transform .12s}
 .radiobtn.on .sp-radio{filter:drop-shadow(0 0 6px #ffb64290)}
 .radiobtn.off .sp-radio{filter:grayscale(1) brightness(.5) contrast(.9)}
 .radiobtn:active .sp-radio{transform:scale(.93)}
 .radiobtn:focus-visible{outline:2px solid var(--neon);outline-offset:3px;border-radius:8px}
-.radiobtn.corner{position:absolute;right:0;top:-70px}
-.radiobtn.strip .sp-radio{width:68px;height:34px}
+.radiobtn.corner{margin-right:2px}
+.radiobtn.strip .sp-radio{width:92px;height:46px}
 .radio-txt{display:inline-block;line-height:1.2;font-size:12px;padding:4px 10px;border-radius:999px;background:#00000055;border:1px solid #ffffff1a}
 .has-sp-radio .radio-txt{display:none}
 .radiobtn.off .radio-txt{opacity:.6}
@@ -957,7 +957,7 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
 .rt-head .nukemini{width:44px;height:44px;margin-left:auto}
 @media (prefers-reduced-motion: reduce){.sp.pop,.sp.pot{animation:none}}
 @media (max-width:420px){
-  .radiobtn .sp-radio{width:72px;height:36px}.radiobtn.strip .sp-radio{width:58px;height:29px}
+  .radiobtn .sp-radio{width:104px;height:52px}.radiobtn.strip .sp-radio{width:74px;height:37px}
   .has-sp-caps .capstack{width:52px;height:50px}.sp.tpicon{width:50px;height:44px}.prehand .nukeacc{width:68px;height:68px}
 }
 /* Grit pip = the left standing shell cropped out of shotgun_shells.png (shell box: x178 y48 w84 h258 of 512px) */
