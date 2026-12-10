@@ -415,7 +415,13 @@ function jokerScorch(hitAt){   // EMP ring + a charred scorch stamped over the w
 }
 // Jack: muzzle flare + tracer from the shooter's edge of the table, a bullet hole punched through the card (90ms shake), and a brass casing.
 // the recorded rect of a card on a lane can be the whole lane slot: size ghosts like a real card
-function cardRect(r){const ce=document.querySelector('#app .lane .card'),cr=ce&&ce.getBoundingClientRect();return cr&&cr.width?{left:r.left,top:r.top,width:cr.width,height:cr.height}:r;}
+function cardRect(r){
+  // size the ghost like a real card; never trust the snapshot rect's shape (it can be a lane slot)
+  let w=0,h=0;
+  for(const ce of document.querySelectorAll('#app .lane .card, #app .hand .card')){const b=ce.getBoundingClientRect();if(b.width>20&&b.height>20&&b.width/b.height>.55&&b.width/b.height<.95){w=b.width;h=b.height;break;}}
+  if(!w){h=Math.min(r.height||150,200);w=h*.72;}
+  return {left:r.left,top:r.top,width:w,height:h};
+}
 function jackShot(p,fx,delay){
   const R=cardRect(p.r);
   const hit=ctr(R),by=(fx&&fx.by)||'p';
