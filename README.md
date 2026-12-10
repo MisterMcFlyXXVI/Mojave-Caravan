@@ -20,6 +20,7 @@ js/               classic scripts that share one global scope, loaded in this or
   flow.js           turn flow (doMove, AI turns) and input handling
   achievements.js   achievements
   shell.js          top bar, settings, help, sound, account sync
+  asset-manifest.js generated list of the art files on disk (run `node tools/gen-manifest.js` after adding or renaming art)
   art.js            procedural card backs, props, portraits, backdrop
   road-logic.js     The Road: route, gear, perks, shops, events, finishing a table
   bosses.js         boss play styles and signature moves
