@@ -5,7 +5,7 @@
 // stand-in is used. Run after adding or renaming art:   node tools/gen-manifest.js
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const FOLDERS = [['cardbacks', 'cardbacks'], ['portraits', 'portraits'], ['companions', 'companions'], ['legends', 'legends'], ['faces', 'faces'], ['suits', 'suits'], ['props', 'props'], ['assets/props', 'sprites']];
+const FOLDERS = [['cardbacks', 'cardbacks'], ['portraits', 'portraits'], ['companions', 'companions'], ['legends', 'legends'], ['faces', 'faces'], ['suits', 'suits'], ['props', 'props'], ['assets/props', 'sprites'], ['assets/decals', 'decals']];
 const IMG = /\.(png|jpe?g|webp)$/i;
 const out = {};
 for (const [f, key] of FOLDERS) {

@@ -271,6 +271,7 @@ function startDust(){
   // beam: a band running from the top-left lamp down to the lower right; bx(y) is its centre line at height y
   const bx=y=>W*(.22+.5*y/H),bw=()=>W*.2;
   const P=Array.from({length:72},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.5+.4,a:Math.random()*.22+.06,vx:Math.random()*.0002+.00006,vy:(Math.random()-.55)*.0001,w:Math.random()*6}));
+  const Q=Array.from({length:70},()=>({x:Math.random()*1.2-.1,y:Math.random(),s:Math.random()*1.4+.5,a:Math.random()*.22+.08,v:.5+Math.random()}));
   const size=()=>{dpr=window.devicePixelRatio||1;W=window.innerWidth;H=window.innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);};
   size();window.addEventListener('resize',size);
   const off=()=>document.hidden||(mq&&mq.matches)||!meta_ok()||meta.opt.dust===false||meta.opt.motion===false;
@@ -281,7 +282,15 @@ function startDust(){
     cleared=false;t+=1;x.clearRect(0,0,W,H);
     {const len=Math.hypot(.5*W,H),nx=H/len,ny=-.5*W/len,hw=bw()*nx,cx0=bx(H/2),g=x.createLinearGradient(cx0-nx*hw,H/2-ny*hw,cx0+nx*hw,H/2+ny*hw);g.addColorStop(0,'rgba(255,196,110,0)');g.addColorStop(.5,'rgba(255,196,110,.05)');g.addColorStop(1,'rgba(255,196,110,0)');
       x.save();x.fillStyle=g;x.beginPath();x.moveTo(bx(0)-bw(),0);x.lineTo(bx(0)+bw(),0);x.lineTo(bx(H)+bw(),H);x.lineTo(bx(H)-bw(),H);x.closePath();x.fill();x.restore();}
-    for(const p of P){p.x+=p.vx;p.y+=p.vy+Math.sin((t/70)+p.w)*.00008;if(p.x>1.02)p.x=-.02;if(p.y<-.02)p.y=1.02;if(p.y>1.02)p.y=-.02;
+    const sand=document.documentElement.dataset.weather==='sand';
+    if(sand){ // Mojave squall: diagonal gusts sweeping across the table in waves, drawn as slanted sand streaks
+      const gust=Math.max(0,Math.sin(t/46)+.25*Math.sin(t/17))*.9+.12;
+      x.save();x.lineCap='round';
+      for(const q of Q){q.x+=(.0035+.011*gust)*q.v;q.y+=(.0016+.0055*gust)*q.v;if(q.x>1.05||q.y>1.05){q.x=-.05-Math.random()*.2;q.y=Math.random()*.9-.1;}
+        const px=q.x*W,py=q.y*H,len=(6+26*gust)*q.v;x.strokeStyle=`rgba(222,184,126,${Math.min(.5,q.a*(.5+1.8*gust))})`;x.lineWidth=q.s;x.beginPath();x.moveTo(px,py);x.lineTo(px-len,py-len*.42);x.stroke();}
+      x.restore();
+    }
+    for(const p of P){p.x+=p.vx*(sand?6:1);p.y+=p.vy+Math.sin((t/70)+p.w)*.00008;if(p.x>1.02)p.x=-.02;if(p.y<-.02)p.y=1.02;if(p.y>1.02)p.y=-.02;
       const px=p.x*W,py=p.y*H,d=Math.abs(px-bx(py))/bw(),lit=Math.max(0,1-d*d);   // 1 inside the beam, falling off to 0
       const a=p.a*(.35+1.6*lit);x.fillStyle=lit>.25?`rgba(255,206,130,${Math.min(.8,a)})`:`rgba(232,205,160,${a})`;
       x.beginPath();x.arc(px,py,p.s*(1+lit*.5),0,7);x.fill();}};
@@ -757,6 +766,25 @@ const spriteUrl=id=>`assets/props/${SPRITES[id]}.png`;
     im.src=url;
   }
 })();
+// ---------- combat decals: assets/decals/*.png (tools/gen_decals.py) ----------
+// decalURL(id) is the PNG once it has really loaded and an inline SVG stand-in until then (or forever if the file is missing/blocked).
+const DECALS={bullet:'bullet_hole',scorch:'scorch_ring',crack:'rad_crack'};
+const _svgURL=s=>'data:image/svg+xml;utf8,'+encodeURIComponent(s);
+const DECAL_SVG={
+  bullet:_svgURL('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><radialGradient id="h"><stop offset=".15" stop-color="#261a10" stop-opacity=".6"/><stop offset="1" stop-color="#261a10" stop-opacity="0"/></radialGradient></defs><circle r="46" fill="url(#h)"/><g stroke="#f3ead2" stroke-width="1" stroke-linecap="round" opacity=".85">'+Array.from({length:22},(_,i)=>{const a=i/22*6.283+((i*37)%7)/10,l=14+((i*53)%17);return `<path d="M${(Math.cos(a)*6).toFixed(1)} ${(Math.sin(a)*6).toFixed(1)}L${(Math.cos(a)*l).toFixed(1)} ${(Math.sin(a)*l).toFixed(1)}"/>`;}).join('')+'</g><path d="M-6-2L-3-6 1-5 5-2 6 2 2 6-3 5Z" fill="#3c2818"/><path d="M-4-1L-1-4 2-3 4 0 3 3-1 4-4 2Z" fill="#0b0705"/></svg>'),
+  scorch:_svgURL('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><circle r="30" fill="none" stroke="#1a110b" stroke-width="9" stroke-opacity=".85" stroke-dasharray="40 3 22 5 31 4"/><circle r="30" fill="none" stroke="#1a110b" stroke-width="20" stroke-opacity=".25"/><g fill="#ff9a2e">'+Array.from({length:26},(_,i)=>{const a=i*2.4,rr=28+((i*29)%9);return `<circle cx="${(Math.cos(a)*rr).toFixed(1)}" cy="${(Math.sin(a)*rr).toFixed(1)}" r="${(.6+(i%3)*.5).toFixed(1)}"/>`;}).join('')+'</g></svg>'),
+  crack:_svgURL('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke="#c9ffb8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0L9 7 14 6 22 15 27 14M9 7L8 17 14 24"/><path d="M100 0L91 8 86 7 78 17 74 16M91 8L93 19 88 26"/><path d="M0 100L8 92 6 86 16 79 15 74M8 92L18 94 23 89"/><path d="M100 100L92 91 94 85 83 80 85 75M92 91L82 93 77 88"/></g></svg>')
+};
+const _decalLoaded={};
+(function loadDecals(){
+  const M=window.ASSET_MANIFEST;
+  for(const id of Object.keys(DECALS)){
+    if(M&&M.decals&&!M.decals[DECALS[id]])continue;       // manifest says there is no such file: keep the SVG stand-in, no request
+    const im=new Image(),url=`assets/decals/${DECALS[id]}.png`;
+    im.onload=()=>{_decalLoaded[id]=url;};im.src=url;
+  }
+})();
+const decalURL=id=>_decalLoaded[id]||DECAL_SVG[id];
 const spr=(id,cls)=>`<i class="sp sp-${id}${cls?' '+cls:''}" aria-hidden="true"></i>`;
 // Grit as shotgun shells: live ones bright, spent ones dimmed. gritMax remembers the most Grit this run has had.
 function gritPips(r){

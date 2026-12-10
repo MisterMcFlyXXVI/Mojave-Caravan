@@ -101,7 +101,7 @@ function doMove(side,m){
   if(side==='a')sigAfterDealerMove(sigWasSetup);
   G.fx={side:m.t==='face'?m.side:side,lane:m.t==='discard'?-1:m.lane,kind:m.t,rank:pc&&pc.rank,card:pc?{rank:pc.rank,suit:pc.suit,pack:pc.pack}:null,idx:m.idx,by:side,done:false};
   if(side==='p'){G.dealt=G.p.hand.filter(c=>!handIds.has(c.id)).map(c=>c.id);G.dealtDone=false;}
-  sfx(m.t==='face'?(pc.rank==='J'?'jack':'face'):m.t==='discard'?'swish':(m.t==='disband'||m.t==='turret'||m.t==='boone')?'jack':'snap',side);
+  sfx(m.t==='face'?(pc.rank==='J'?'snap':'face'):m.t==='discard'?'swish':(m.t==='disband'||m.t==='turret'||m.t==='boone')?'jack':'snap',side);
   if(m.t==='turret'){G.turretUsed=true;meta.st.turrets=(meta.st.turrets||0)+1;G.fx={side:'a',lane:m.lane,kind:'turret',by:'p',done:false};}
   if(m.t==='boone'){G.booneUsed=true;G.fx={side:'a',lane:m.lane,kind:'turret',by:'p',done:false};}
   const w=winnerOf(G);

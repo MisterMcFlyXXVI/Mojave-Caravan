@@ -139,5 +139,10 @@ window.ASSET_MANIFEST={
   "table_saloon": "table_saloon.png",
   "table_strip": "table_strip.png",
   "tabletop_radio": "tabletop_radio.png"
+ },
+ "decals": {
+  "bullet_hole": "bullet_hole.png",
+  "rad_crack": "rad_crack.png",
+  "scorch_ring": "scorch_ring.png"
  }
 };

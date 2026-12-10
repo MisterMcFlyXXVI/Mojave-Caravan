@@ -335,11 +335,21 @@ function venueOf(){
   }catch(e){}
   return 'saloon';
 }
+// Weather hazards: Drought, Sandstorm, High Stakes tables and anything Beyond the Strip play out in a Mojave dust squall.
+function weatherOf(){
+  try{
+    if(screen!=='match'||!G||!G.run)return '';
+    const ids=G.ruleIds||[];if(ids.includes('drought')||ids.includes('sand'))return 'sand';
+    if(G.runTable===1&&venueOf()!=='strip')return 'sand';
+    if(typeof inBeyond==='function'&&inBeyond(G.runStop))return 'sand';
+  }catch(e){}
+  return '';
+}
 function render(){
   const wasMatch=document.body.dataset.screen==='match', prevSnap=wasMatch&&screen==='match'?snapMatch():null;
   const fxNow=G&&G.fx&&!G.fx.done?{...G.fx}:null, prevScreen=document.body.dataset.screen;
   document.getElementById('sky').style.display=screen==='match'?'none':'block';
-  document.body.dataset.screen=screen;document.documentElement.dataset.venue=venueOf();
+  document.body.dataset.screen=screen;document.documentElement.dataset.venue=venueOf();document.documentElement.dataset.weather=weatherOf();
   const R={help:renderHelp,settings:renderSettings,custom:renderCustom,home:renderHome,road:renderRoadRun,shop:renderRoadRun,classic:renderClassic,build:renderBuild,match:renderMatch,campaign:renderCampaign,rundown:renderRundown,town:renderTown,journal:renderJournal,vendor:renderVendor,look:renderLook,ach:renderAch,pickchar:renderPickChar,office:renderOffice,codex:renderCodex};
   (R[screen]||renderHome)();
   if(screen!=='match')app.insertAdjacentHTML('afterbegin',topbarHTML());

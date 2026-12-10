@@ -83,7 +83,7 @@ function sigAfterDealerMove(wasSetup){
   const sg=G.sig;if(!sg||sg.fired||sg.fx==='edge'||wasSetup)return;
   if(++sg.n<sg.at)return;
   sg.fired=true;const info=BOSS_SIGS[sg.id];
-  G.log.unshift(`${info.name}! ${SIG_FX[sg.fx]()}`);sigFlash(info.name);
+  G.log.unshift(`${info.name}! ${SIG_FX[sg.fx]()}`);sigFlash(info.name);if(sg.id==='Nuke Skywalker'&&typeof radSurge==='function')setTimeout(()=>radSurge(null),120);
 }
 function sigLabel(){
   const sg=G.sig,info=BOSS_SIGS[sg.id];

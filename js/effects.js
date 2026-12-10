@@ -63,6 +63,7 @@ function animateMatch(prev,fx){
     const rot=(hashStr(cid)%2?1:-1)*(6+hashStr(cid)%8);
     const base=getComputedStyle(el).transform,bt=base&&base!=='none'?base:'';
     el.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc}) rotate(${rot}deg) ${bt}`},{transform:bt||'none'}],{duration:d*1.15,delay,easing:'cubic-bezier(.2,.8,.25,1)',fill:'backwards'});
+    if(zone==='cv'&&document.documentElement.dataset.weather==='sand'&&el.animate)el.animate([{rotate:'0deg'},{rotate:'1.3deg',offset:.35},{rotate:'-.9deg',offset:.7},{rotate:'0deg'}],{duration:620,delay:delay+d*1.15,easing:'ease-out'});   // wind flutter as it settles
     if(flip)flipCover(el,pack||(zone==='hand'?(G.p.hand.find(c=>c.id===cid)||{}).pack:null),d*1.15,delay);
     if(!p&&zone==='hand'&&!intro)setTimeout(()=>sfx('swish'),delay);
   }
@@ -89,19 +90,20 @@ function animateMatch(prev,fx){
   const victims=gone.filter(([,p])=>p.zone==='cv');
   if(kind==='face'&&rank==='JK'&&hitAt){
     setTimeout(()=>{const c=ctr(hitAt),w=document.createElement('div');w.className='shock';Object.assign(w.style,{left:c.x+'px',top:c.y+'px'});fxLayer().appendChild(w);
-      const a=w.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:.95},{transform:'translate(-50%,-50%) scale(9)',opacity:0}],{duration:d*2,easing:'cubic-bezier(.1,.7,.3,1)'});done(a,w);sfx('blast');buzz([30,40,30]);aberrate(document.querySelector('#app .table'));
+      const a=w.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:.95},{transform:'translate(-50%,-50%) scale(9)',opacity:0}],{duration:d*2,easing:'cubic-bezier(.1,.7,.3,1)'});done(a,w);sfx('blast');buzz([30,40,30]);jokerScorch(hitAt);aberrate(document.querySelector('#app .table'));
       document.querySelector('#app .table')&&document.querySelector('#app .table').animate([{transform:'none'},{transform:'translate(3px,-2px)'},{transform:'translate(-3px,2px)'},{transform:'none'}],{duration:260});},hitDelay);
   }
   victims.forEach(([cid,p],i)=>{
     const delay=hitDelay+(kind==='disband'?i*60:0);
     if(kind==='face'&&rank==='J'){
-      setTimeout(()=>sfx('tear'),delay);
+      setTimeout(()=>sfx('tear'),delay+90);jackShot(p,fx,delay);
       for(const half of [-1,1]){
-        const g=ghost(p.html,p.r,'torn '+(half<0?'tl':'tr'));
-        const a=g.animate([{transform:'none',opacity:1},{transform:`translate(${half*34}px,${40+Math.random()*30}px) rotate(${half*(18+Math.random()*16)}deg)`,opacity:0}],{duration:d*2,delay,easing:'cubic-bezier(.3,.1,.6,1)',fill:'backwards'});done(a,g);
+        const g=ghost(p.html,cardRect(p.r),'torn '+(half<0?'tl':'tr'));
+        const a=g.animate([{transform:'none',opacity:1},{transform:`translate(${half*34}px,${40+Math.random()*30}px) rotate(${half*(18+Math.random()*16)}deg)`,opacity:0}],{duration:d*2,delay:delay+(motionOn()?90:0),easing:'cubic-bezier(.3,.1,.6,1)',fill:'backwards'});done(a,g);
       }
     }else if(kind==='face'&&rank==='JK'&&hitAt){
       const c=ctr(hitAt),pc=ctr(p.r),ang=Math.atan2(pc.y-c.y,pc.x-c.x)||Math.random()*6,dist=160+Math.random()*80;
+      ashMotes(p.r,delay);
       const g=ghost(p.html,p.r,'blasted');
       const a=g.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px) rotate(${(Math.random()-.5)*720}deg) scale(.7)`,opacity:0}],{duration:d*2.2,delay,easing:'cubic-bezier(.15,.7,.4,1)',fill:'backwards'});done(a,g);
     }else if(kind==='turret'){
@@ -114,6 +116,8 @@ function animateMatch(prev,fx){
       const a=g.animate([{transform:'none',opacity:1},{transform:`translate(${(Math.random()-.5)*30}px,70px) rotate(${(Math.random()-.5)*40}deg) scale(.85)`,opacity:0}],{duration:d*1.6,delay,easing:'cubic-bezier(.4,0,.8,.6)',fill:'backwards'});done(a,g);
     }
   });
+  if(kind==='face'&&rank==='K'&&hitAt)setTimeout(()=>kingStamp(hitAt,fx),hitDelay);
+  if(kind==='face'&&rank==='Q')setTimeout(()=>compassSpin(document.querySelector(`#app .lane[data-side="${fx.side}"][data-lane="${fx.lane}"]`)),hitDelay+d*.35);
   // discards: the card skims off to the side
   if(kind==='discard'){
     const p=gone.find(([,p])=>p.zone==='hand'||p.zone==='fan');
@@ -123,7 +127,7 @@ function animateMatch(prev,fx){
   setTimeout(()=>{
     document.querySelectorAll('#app [data-lv]').forEach(el=>{const was=prev.vals[el.dataset.lv],v=+el.dataset.val;if(was!=null&&was!==v&&was>=0&&v>=0)countUp(el,was,v,d*1.4);});
     document.querySelectorAll('#app .stampmark').forEach(el=>{if(!prev.sold.has(el.dataset.k)){el.classList.add('fresh');setTimeout(()=>{sfx('stamp');buzz(25);dustPuff(el);},120);}});
-    document.querySelectorAll('#app .lane.isbust').forEach(el=>{if(!prev.bust.has(el.dataset.side+el.dataset.lane)){el.classList.add('bustshake');sfx('bust');aberrate(el);}});
+    document.querySelectorAll('#app .lane.isbust').forEach(el=>{if(!prev.bust.has(el.dataset.side+el.dataset.lane)){el.classList.add('bustshake');sfx('bust');aberrate(el);radSurge(el);}});
   },hitDelay+d*.5);
 }
 
@@ -370,4 +374,123 @@ function dustPuff(el){
     const a=d.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:.75},{transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist*.7-8}px)) scale(1.8)`,opacity:0}],{duration:420+Math.random()*260,easing:'cubic-bezier(.2,.7,.4,1)'});
     a.onfinish=()=>d.remove();
   }
+}
+
+
+// =====================================================================
+// WASTELAND COMBAT FX: gunshots, brass, radiation, stamps, compass, scorch. Every visual is gated by motionOn() (the animation
+// toggle and prefers-reduced-motion); the sounds go through sfx()/foley() and follow the tabletop radio instead.
+// =====================================================================
+function decalEl(id,cx,cy,size,cls){
+  const d=document.createElement('div');d.className='decal '+(cls||'');
+  Object.assign(d.style,{left:(cx-size/2)+'px',top:(cy-size/2)+'px',width:size+'px',height:size+'px',backgroundImage:`url("${decalURL(id)}")`});
+  fxLayer().appendChild(d);return d;
+}
+function sparkBurst(cx,cy,n,cls){   // ember sparks (King stamp, scorch)
+  for(let i=0;i<n;i++){
+    const s=document.createElement('span');s.className=cls||'ember';fxLayer().appendChild(s);
+    const ang=Math.random()*6.283,dist=22+Math.random()*46,sz=2+Math.random()*3;
+    Object.assign(s.style,{left:cx+'px',top:cy+'px',width:sz+'px',height:sz+'px'});
+    const a=s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist+14}px)) scale(.3)`,opacity:0}],{duration:420+Math.random()*320,easing:'cubic-bezier(.15,.7,.4,1)'});done(a,s);
+  }
+}
+function ashMotes(r,delay){   // a wiped card dissolves into drifting ash
+  if(!motionOn())return;
+  const L=fxLayer();
+  for(let i=0;i<14;i++){
+    const s=document.createElement('span');s.className='ash';L.appendChild(s);
+    const sx=r.left+Math.random()*r.width,sy=r.top+Math.random()*r.height,sz=1.5+Math.random()*3;
+    Object.assign(s.style,{left:sx+'px',top:sy+'px',width:sz+'px',height:sz+'px'});
+    const a=s.animate([{transform:'translate(0,0)',opacity:0},{opacity:.85,offset:.2},{transform:`translate(${(Math.random()-.3)*70}px,${-30-Math.random()*70}px)`,opacity:0}],{duration:1100+Math.random()*700,delay:(delay||0)+Math.random()*250,easing:'ease-out',fill:'backwards'});done(a,s);
+  }
+}
+function jokerScorch(hitAt){   // EMP ring + a charred scorch stamped over the wiped cards
+  if(!motionOn()||!hitAt)return;
+  const c=ctr(hitAt),w=document.createElement('div');w.className='shock emp';Object.assign(w.style,{left:c.x+'px',top:c.y+'px'});fxLayer().appendChild(w);
+  done(w.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:.9},{transform:'translate(-50%,-50%) scale(12)',opacity:0}],{duration:760,delay:90,easing:'cubic-bezier(.1,.7,.3,1)',fill:'backwards'}),w);
+  const lane=document.querySelector(`#app .lane[data-side="${(G.fx&&G.fx.side)||'a'}"][data-lane="${G.fx?G.fx.lane:0}"]`),lr=lane?lane.getBoundingClientRect():null;
+  const size=Math.max(200,Math.min(380,lr?Math.max(lr.width,lr.height)*1.25:260)),d=decalEl('scorch',lr?ctr(lr).x:c.x,lr?ctr(lr).y:c.y,size,'scorch');
+  done(d.animate([{opacity:0,transform:'scale(.5) rotate(-6deg)'},{opacity:.95,transform:'scale(1) rotate(0)',offset:.18},{opacity:.8,offset:.6},{opacity:0,transform:'scale(1.06)'}],{duration:1700,easing:'ease-out'}),d);
+  sparkBurst(c.x,c.y,18,'ember');
+}
+// Jack: muzzle flare + tracer from the shooter's edge of the table, a bullet hole punched through the card (90ms shake), and a brass casing.
+// the recorded rect of a card on a lane can be the whole lane slot: size ghosts like a real card
+function cardRect(r){const ce=document.querySelector('#app .lane .card'),cr=ce&&ce.getBoundingClientRect();return cr&&cr.width?{left:r.left,top:r.top,width:cr.width,height:cr.height}:r;}
+function jackShot(p,fx,delay){
+  const R=cardRect(p.r);
+  const hit=ctr(R),by=(fx&&fx.by)||'p';
+  setTimeout(()=>{
+    sfx('gunshot',by);
+    if(!motionOn())return;
+    const T=(document.querySelector('#app .table')||document.body).getBoundingClientRect(),ey=by==='p'?T.bottom-8:T.top+8,ex=Math.max(T.left+30,Math.min(T.right-30,hit.x+(by==='p'?-1:1)*Math.min(90,T.width*.18)));
+    const f=document.createElement('div');f.className='muzzle';Object.assign(f.style,{left:ex+'px',top:ey+'px'});fxLayer().appendChild(f);
+    done(f.animate([{opacity:1,transform:'translate(-50%,-50%) scale(.4)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1.5)',offset:.35},{opacity:0,transform:'translate(-50%,-50%) scale(2.1)'}],{duration:150}),f);
+    const dx=hit.x-ex,dy=hit.y-ey,len=Math.hypot(dx,dy),tr=document.createElement('div');tr.className='tracer';
+    Object.assign(tr.style,{left:ex+'px',top:ey+'px',width:len+'px',transform:`rotate(${Math.atan2(dy,dx)}rad)`});fxLayer().appendChild(tr);
+    done(tr.animate([{opacity:.95,clipPath:'inset(0 100% 0 0)'},{opacity:.8,clipPath:'inset(0 0 0 0)',offset:.5},{opacity:0,clipPath:'inset(0 0 0 0)'}],{duration:110}),tr);
+    // the card takes the hit: a ghost of it with the bullet hole stamped on, 90ms impact shake, then it fades as the tear plays
+    const g=ghost(p.html,R,'shotcard'),hole=document.createElement('div');hole.className='decal hole';
+    Object.assign(hole.style,{left:'50%',top:'46%',width:'74%',aspectRatio:'1',transform:'translate(-50%,-50%)',backgroundImage:`url("${decalURL('bullet')}")`});g.appendChild(hole);
+    done(g.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate(4px,-3px) rotate(1.2deg)',offset:.2},{transform:'translate(-4px,2px) rotate(-1.2deg)',offset:.5},{transform:'translate(2px,-1px)',offset:.8},{transform:'translate(0,0)',opacity:1,offset:1}],{duration:90,easing:'linear'}),g);
+    g.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:700,easing:'ease-in'}).onfinish=()=>g.remove();
+    brassCasing(ex,ey,by==='p'?1:-1,T);
+  },delay);
+}
+// A spinning brass casing on a canvas: ejected sideways, arcs across the table, bounces on the wood/felt, then fades.
+function brassCasing(x0,y0,dir,T){
+  const cv=document.createElement('canvas'),W=innerWidth,H=innerHeight;cv.width=W;cv.height=H;cv.className='brassfx';fxLayer().appendChild(cv);
+  const x=cv.getContext('2d'),g=3200,vy0=-(120+Math.random()*80),t1=.12;
+  let px=x0,py=y0,vx=dir*(240+Math.random()*180),vy=vy0,rot=Math.random()*6,spin=(Math.random()<.5?-1:1)*(18+Math.random()*10),bounces=0,t0=null,fade=1;
+  const floor=y0+vy0*t1+.5*g*t1*t1;                                    // first touch-down about 120ms after the shot, in step with the clink
+  const step=ts=>{
+    if(t0==null){t0=ts;cv._l=ts;}const dt=Math.min(.034,(ts-cv._l)/1000);cv._l=ts;
+    vy+=g*dt;px+=vx*dt;py+=vy*dt;rot+=spin*dt;
+    if(py>=floor&&vy>0&&bounces<3){py=floor;vy=-vy*.42;vx*=.7;spin*=.6;bounces++;}
+    else if(bounces>=3){vx*=.9;spin*=.85;if(ts-t0>1300)fade-=dt*2.2;}
+    px=Math.max(T.left+4,Math.min(T.right-4,px));
+    x.clearRect(0,0,W,H);
+    if(fade>0){x.save();x.globalAlpha=Math.max(0,fade);x.translate(px,py);x.rotate(rot);
+      const gr=x.createLinearGradient(0,-2.5,0,2.5);gr.addColorStop(0,'#f6d77a');gr.addColorStop(.5,'#c7952f');gr.addColorStop(1,'#7c5714');x.fillStyle=gr;x.fillRect(-5,-2.4,10,4.8);
+      x.fillStyle='#4a3208';x.fillRect(4,-2.4,1.6,4.8);x.fillStyle='#fff3b0';x.fillRect(-4.5,-1.6,6,1);x.restore();}
+    if(fade>0&&ts-t0<2600)requestAnimationFrame(step);else cv.remove();
+  };
+  requestAnimationFrame(step);
+}
+// Bust / radiation: expanding Cherenkov wave from the lane, a dosimeter-style jitter on its total (180ms) and a faint green-amber edge pulse.
+function radSurge(laneEl){
+  if(!motionOn())return;
+  const tb=document.querySelector('#app .table'),r=(laneEl||tb||document.body).getBoundingClientRect(),c=ctr(r),L=fxLayer();
+  const w=document.createElement('div');w.className='radwave';Object.assign(w.style,{left:c.x+'px',top:c.y+'px'});L.appendChild(w);
+  done(w.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:.95},{transform:'translate(-50%,-50%) scale(1)',opacity:.7,offset:.4},{transform:'translate(-50%,-50%) scale(1.9)',opacity:0}],{duration:820,easing:'cubic-bezier(.15,.7,.3,1)'}),w);
+  const v=document.createElement('div');v.className='radvig';L.appendChild(v);
+  done(v.animate([{opacity:0},{opacity:1,offset:.25},{opacity:0}],{duration:700,easing:'ease-out'}),v);
+  const num=laneEl&&laneEl.querySelector('.lhead .v');
+  if(num){const o=num.style.color;num.style.color='#39ff14';num.style.textShadow='0 0 10px #39ff14, 0 0 18px #ffb642';
+    const a=num.animate(Array.from({length:7},(_,i)=>({transform:i%6===0?'none':`translate(${(Math.random()*6-3).toFixed(1)}px,${(Math.random()*4-2).toFixed(1)}px) skewX(${(Math.random()*16-8).toFixed(0)}deg)`,opacity:i%2?.55:1})),{duration:180,easing:'steps(7,end)'});
+    a.onfinish=a.oncancel=()=>{num.style.color=o;num.style.textShadow='';};}
+  if(document.querySelectorAll('#app .lane.isbust').length>=2&&tb){   // more than one lane gone: the dosimeter glass cracks
+    const t=tb.getBoundingClientRect(),k=document.createElement('div');k.className='radcrack';
+    Object.assign(k.style,{left:t.left+'px',top:t.top+'px',width:t.width+'px',height:t.height+'px',backgroundImage:`url("${decalURL('crack')}")`});L.appendChild(k);
+    done(k.animate([{opacity:0},{opacity:1,offset:.12},{opacity:.85,offset:.6},{opacity:0}],{duration:1500,easing:'ease-out'}),k);
+  }
+}
+// King: a glowing brass multiplier stamp slams onto the doubled card, with an ember spark burst.
+function kingStamp(hitAt,fx){
+  sfx('stamp',fx&&fx.by);
+  if(!motionOn()||!hitAt)return;
+  let mult=2;try{const R=RULES(G);if(R&&R.kingMult&&R.kingMult[(fx&&fx.side)||'p']>2)mult=R.kingMult[fx.side];}catch(e){}
+  const c=ctr(hitAt),s=document.createElement('div');s.className='kingstamp';s.textContent='×'+mult;Object.assign(s.style,{left:c.x+'px',top:c.y+'px'});fxLayer().appendChild(s);
+  done(s.animate([{transform:'translate(-50%,-50%) scale(2.6) rotate(-18deg)',opacity:0},{transform:'translate(-50%,-50%) scale(.92) rotate(-8deg)',opacity:1,offset:.22},{transform:'translate(-50%,-50%) scale(1.06) rotate(-8deg)',opacity:1,offset:.3},{transform:'translate(-50%,-50%) scale(1) rotate(-8deg)',opacity:1,offset:.7},{transform:'translate(-50%,-50%) scale(1) rotate(-8deg)',opacity:0}],{duration:1100,easing:'ease-out'}),s);
+  setTimeout(()=>sparkBurst(c.x,c.y,16,'ember'),230);
+}
+// Queen: a brass compass needle swings 180 degrees over the lane's direction indicator as the direction flips.
+function compassSpin(laneEl){
+  if(!motionOn()||!laneEl)return;
+  const dir=laneEl.querySelector('.lhead .dir'),r=(dir||laneEl).getBoundingClientRect(),c=ctr(r);
+  const s=document.createElement('div');s.className='compass';
+  s.innerHTML='<svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="17" fill="#2a1a0e" stroke="#c9a25a" stroke-width="2"/><circle r="14" fill="none" stroke="#c9a25a55" stroke-width=".8"/><g class="needle"><path d="M0-14L3 0 0 2-3 0Z" fill="#e8c46a"/><path d="M0 14L3 0 0 2-3 0Z" fill="#8c6a2a"/></g><circle r="2" fill="#f6d77a"/></svg>';
+  Object.assign(s.style,{left:c.x+'px',top:c.y+'px'});fxLayer().appendChild(s);
+  const n=s.querySelector('.needle');
+  s.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.6)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.15},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.85},{opacity:0,transform:'translate(-50%,-50%) scale(.8)'}],{duration:1000,easing:'ease-out'}).onfinish=()=>s.remove();
+  n.animate([{transform:'rotate(0deg)'},{transform:'rotate(-14deg)',offset:.12},{transform:'rotate(190deg)',offset:.62},{transform:'rotate(176deg)',offset:.78},{transform:'rotate(180deg)'}],{duration:900,easing:'cubic-bezier(.3,.1,.2,1)',fill:'forwards'});
 }
