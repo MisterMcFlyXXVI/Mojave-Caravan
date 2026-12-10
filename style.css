@@ -252,7 +252,7 @@ details.rules ul{padding-left:18px;margin:10px 0 0;display:grid;gap:6px;max-widt
 .result{max-width:380px;width:100%;text-align:center;padding:26px 20px}
 .result h2{font-size:34px;color:var(--neon);text-shadow:0 0 18px #ff7a2a88}
 .result h2.lost{color:var(--muted);text-shadow:none}
-.result h2.warn{color:#e0894a;text-shadow:0 0 14px #b13a2e88;font-size:28px}  /* lost a table but the run goes on: neutral warning, not a win */
+.result h2.warn{color:#e8b04a;text-shadow:none}  /* lost a table but Grit kept the run alive: not a win */
 .result p{color:var(--muted)}
 .result .gain{font-family:var(--display);font-size:28px;color:var(--bone);margin:10px 0 18px}
 
@@ -469,7 +469,9 @@ body[data-screen="match"]{background:radial-gradient(ellipse at 50% 30%, #000000
 .faq summary{cursor:pointer;font-family:var(--display);font-size:16px}
 .faq p{margin:8px 0 0;color:var(--muted);font-size:14px;max-width:65ch}
 details.rules summary{font-size:19px}
-body[data-screen="home"] .wordmark{visibility:hidden}
+/* home: the big CARAVAN title is the header, so the bar shows only the utility buttons, right-aligned, with no empty bar behind them */
+body[data-screen="home"] .wordmark{display:none}
+body[data-screen="home"] .topbar{justify-content:flex-end;background:none;box-shadow:none;border:0;backdrop-filter:none}
 /* previews */
 .proj{font-family:var(--display);font-size:14px;margin-left:auto;padding:0 5px;border-radius:4px;background:#0007;color:var(--bone)}
 .proj.ok,.ebadge.ok{color:var(--sage)}

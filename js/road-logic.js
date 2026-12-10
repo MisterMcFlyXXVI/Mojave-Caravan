@@ -235,7 +235,6 @@ const BOSS_RULES={
   greedy:{name:'Greedy House',desc:'The dealer’s caravans sell up to 2 points higher.',apply:R=>{R.range.a=[R.range.a[0],R.range.a[1]+2];}},
 };
 // Rules that measured as helping the player stay defined (old saved runs may hold them) but are no longer dealt.
-// Home Kings joined them: its penalty only ever hit the player's own Kings plan, so it is now treated as a retired buff-style rule.
 const BOSS_LEGACY=['royal','short','noqueen','quick','pickpocket','noking'];
 const BOSS_POOL=Object.keys(BOSS_RULES).filter(id=>!BOSS_LEGACY.includes(id));
 const GENERIC_DEALERS=[
@@ -295,8 +294,8 @@ function runAddCard(c){const n={...c};delete n.id;const b=runPackBack();if(b)n.p
 const edLine=c=>c&&c.ed&&EDITIONS[c.ed]?`${EDITIONS[c.ed].name}: ${EDITIONS[c.ed].desc}`:'';
 const PERK_RARITY={
   nose:'common',heist:'common',scrapper:'common',ironclad:'common',royal:'common',cool:'common',prospector:'common',scav:'common',
-  honest:'uncommon',shark:'uncommon',twotone:'uncommon',roller:'uncommon',steady:'uncommon',collector:'uncommon',showcase:'uncommon',hunter:'uncommon',
-  wide:'rare',kingpin:'rare',momentum:'rare',jackrabbit:'rare',courier:'rare',hazmat:'rare',cannon:'rare',
+  honest:'uncommon',shark:'uncommon',roller:'uncommon',collector:'uncommon',showcase:'uncommon',hunter:'uncommon',
+  wide:'rare',twotone:'rare',kingpin:'rare',momentum:'rare',jackrabbit:'rare',courier:'rare',steady:'rare',hazmat:'rare',cannon:'rare',
   lead:'legendary',insure:'legendary',
 };
 
@@ -308,7 +307,7 @@ Object.assign(PERKS,{
   prospector:{name:'Prospector',desc:'Interest can pay up to 3 more caps.'},
   kingpin:{name:'Kingpin',desc:'Scales: every 2 Kings you play this run raise your sell ceiling by 1 (up to +4).'},
   nose:{name:'Bloodhound',desc:'Whenever one of your caravans reaches 25 or 26, draw 2 cards.'},
-  collector:{name:'Collector',desc:'Every perk you own beyond your second raises your sell ceiling by 1.'},
+  collector:{name:'Collector',desc:'Every perk you own beyond your first raises your sell ceiling by 1 (up to +3).'},
   momentum:{name:'Momentum',desc:'Scales: +1 hand size for every 4 tables you win this run (up to +2).'},
   honest:{name:'Honest Work',desc:'Your number cards with no face card on them can’t be removed by Jacks or Jokers.'},
   ironclad:{name:'Ironclad',desc:'Steel cards in your caravans are worth 2 more.'},
@@ -358,12 +357,11 @@ function bossPic(d,cls){
   const src=d.rival?portrait(d.rival):d.art&&PORTRAIT_FILE[d.art];
   return src?`<img class="${cls}" src="${src}" alt="">`:(d.art?`<span class="${cls} bsil">${OUTLAW_SVG}</span>`:'');
 }
-// Rules that can't share a table (they'd cancel out or make no sense together). Each group allows at most one of its members.
-// The last group is the "punishing" set: Drought, Light Pockets, Iron House and Loaded Deck never stack on one table.
-const RULE_CLASH=[['tight','long','floor'],['royal','noking','mirror'],['nojack','iron'],['stacked','light'],['drought','stubborn'],['drought','light','iron','loaded']];
+// Rules that can't share a table (they'd cancel out or make no sense together).
+const RULE_CLASH=[['tight','long','floor'],['royal','noking','mirror'],['nojack','iron'],['stacked','light'],['drought','stubborn'],['iron','loaded','light']];
+// The harshest rules (measured 21-28% player wins at Boss tables): at most one per boss (see RULE_CLASH), and none on the first two stops.
+const HARSH_RULES=['iron','loaded','light'];
 const RANGE_RULES=['tight','long','floor'];
-// The harshest rules stay out of the first two stops so early runs (Gold in particular) aren't unwinnable.
-const EARLY_HARD=['iron','loaded','light'];
 // Boss archetypes: sets of rules that belong together. A boss with two or more of an archetype's rules is shown under its name.
 const ARCHETYPES=[
   {id:'stakes',name:'High-Stakes House',rules:['tight','floor','greedy','long','heavy']},
@@ -375,13 +373,13 @@ function archetypeOf(ids){
   for(const a of ARCHETYPES){const c=new Set(ids.filter(x=>a.rules.includes(x))).size;if(c>n){n=c;best=a;}}
   return best?best.name:null;
 }
-function drawRules(n,avoid=[],s){
-  const early=s!=null&&s<2,allowed=id=>!(early&&EARLY_HARD.includes(id));
-  const out=[];let pool=shuffle(BOSS_POOL.filter(x=>!avoid.includes(x)&&allowed(x)));
+function drawRules(n,avoid=[],early=false){
+  const base=early?BOSS_POOL.filter(x=>!HARSH_RULES.includes(x)):BOSS_POOL;
+  const out=[];let pool=shuffle(base.filter(x=>!avoid.includes(x)));
   if(n>=2&&pool.length){ // lean on one archetype so a boss feels like a theme, then fill from the rest
     const A=ARCHETYPES[Math.floor(Math.random()*ARCHETYPES.length)],mine=shuffle(A.rules.filter(x=>pool.includes(x)));
     pool=mine.concat(pool.filter(x=>!mine.includes(x)));}
-  if(pool.length<n)pool=shuffle(BOSS_POOL.filter(allowed));
+  if(pool.length<n)pool=shuffle(base.slice());
   for(const id of pool){if(out.length>=n)break;
     if(RULE_CLASH.some(g=>g.includes(id)&&out.some(o=>o!==id&&g.includes(o))))continue;
     out.push(id);}
@@ -418,15 +416,15 @@ function rulesWithSwapHTML(r,s,t,ids){
   }).join('<br>')+(can?'<br><span class="note">Bribe the house to swap one boss rule. Once per boss.</span>':'');
 }
 // Wagers: stake caps on a table. A win returns the stake plus a bonus; a loss forfeits it. Riskier tables pay more.
-const wagerMax=s=>5+3*s, WAGER_ODDS=[.5,1,1.5];
+const wagerMax=s=>5+3*s, WAGER_ODDS=[.5,.8,1.2];   // trimmed from 1 and 1.5: wagers were the biggest cap snowball (93% won, +26 caps per wagered hand)
 function wagerRowHTML(r,s,t){
   const mx=wagerMax(s),opts=[0,5,10,20,40].filter(x=>x===0||(x<=meta.caps&&x<=mx)),sel=((r.wagerSel||0)<=meta.caps&&(r.wagerSel||0)<=mx)?(r.wagerSel||0):0,mult=WAGER_ODDS[t];
   return `<dt>Wager</dt><dd>${sel?`<i class="sp sp-caps pot" style="--w:${Math.min(1,sel/40)}" aria-hidden="true"></i>`:''}${opts.map(x=>`<button class="btn${x===sel?' hot':''}" data-wager="${x}" style="padding:3px 10px;margin:0 4px 4px 0">${x?capN(x):'None'}</button>`).join('')}<br><span class="note">${sel?`Win: your ${sel} back plus ${Math.round(sel*mult)} more. Lose: it’s gone.`:`Stake caps on this table (up to ${mx}). Win and it comes back with a ${Math.round(mult*100)}% bonus. Lose and it’s gone.`}</span></dd>`;
 }
 function genRun(){
   const r=run(), t=tierIdx(r.tier);
-  r.bosses=[];RUN_STOPS.forEach((_,s)=>{r.bosses[s]=drawRules((s<2?1:s<4?2:3)+(t>=1?1:0)+(r.deck==='gold'?1:0),s?r.bosses[s-1]:[],s);});
-  r.extra=RUN_STOPS.map((_,s)=>t>=2?[drawRules(1,[],s)[0],drawRules(1,[],s)[0]]:[null,null]);
+  r.bosses=[];RUN_STOPS.forEach((_,s)=>{r.bosses[s]=drawRules((s<2?1:s<4?2:3)+(t>=1?1:0)+(r.deck==='gold'?1:0),s?r.bosses[s-1]:[],s<2);});
+  r.extra=RUN_STOPS.map((_,s)=>t>=2?[drawRules(1,[],s<2)[0],drawRules(1,[],s<2)[0]]:[null,null]);
   const names=shuffle(GENERIC_DEALERS.slice());
   r.dealers=RUN_STOPS.map((_,s)=>[0,1].map(k=>{const d=names[(s*2+k)%names.length];return {name:d[0],blurb:d[1],rival:null};}));
   r.skipTags=[];RUN_STOPS.forEach((_,s)=>{r.skipTags[s]=tagPair(r);});
@@ -434,8 +432,8 @@ function genRun(){
 }
 function ensureStop(s){
   const r=run();if(r.bosses[s])return;const t=tierIdx(r.tier),k=s-RUN_STOPS.length;
-  r.bosses[s]=drawRules(Math.min(7,3+Math.floor(k/2)+(t>=1?1:0)+(r.deck==='gold'?1:0)+(r.char==='threedog'?1:0)),r.bosses[s-1]||[],s);
-  r.extra[s]=[drawRules(1,[],s)[0],k>=2||t>=2?drawRules(1,[],s)[0]:null];
+  r.bosses[s]=drawRules(Math.min(7,3+Math.floor(k/2)+(t>=1?1:0)+(r.deck==='gold'?1:0)+(r.char==='threedog'?1:0)),r.bosses[s-1]||[],false);
+  r.extra[s]=[drawRules(1,[],false)[0],k>=2||t>=2?drawRules(1,[],false)[0]:null];
   const names=shuffle(GENERIC_DEALERS.slice());r.dealers[s]=[0,1].map(i=>({name:names[i][0],blurb:names[i][1],rival:null}));
   r.skipTags[s]=tagPair({skipTags:r.skipTags.slice(Math.max(0,s-5),s)});
   r.bounties[s]=pick(Object.keys(BOUNTIES).filter(x=>x!=='wild'&&!(x==='p26'&&r.bosses[s].includes('tight'))&&!(x==='kings'&&r.bosses[s].includes('noking'))&&!(x==='calm'&&r.bosses[s].includes('drought'))));
@@ -471,8 +469,8 @@ function runRules(s,t){
   if(has('scrapper'))R.freeRank.p.push('JK');
   if(has('hazmat'))R.jokerproof.p=true;
   if(has('cannon'))R.glassMult.p=3;
-  if(has('collector'))R.range.p=[R.range.p[0],R.range.p[1]+Math.max(0,meta.perks.length-2)];
-  if(has('roller')&&t===2)R.hand.p+=1;
+  if(has('collector'))R.range.p=[R.range.p[0],R.range.p[1]+Math.min(3,Math.max(0,meta.perks.length-1))];
+  if(has('roller')&&t>=1)R.hand.p+=1;
   if(has('nose'))R.exact26.p=true;
   if(has('honest'))R.numProof.p=true;
   if(has('heist'))R.heist.p=true;
@@ -497,7 +495,8 @@ function runRules(s,t){
   if(gear('dynamite'))R.bigJoker.p=true;
   if(isChar('snipsnip'))R.spareParts.p=true;
   if(isChar('benny')){R.tieWin.p=true;R.hand.a+=1;}   // Double-Crosser: nobody trusts him, so every dealer holds an extra card
-  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);if(t===2)R.tieWin.p=true;}   // Old Bones, offset by Rooted (ties win at Boss tables)
+  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);R.range.p=[R.range.p[0],R.range.p[1]+1];}  // Old Bones, offset by Bob's Shade
+  if(isChar('chevy'))R.range.p=[R.range.p[0],R.range.p[1]-1];  // Built to Spec
   const L=loopOf(s);
   if(L>=2&&!R.tieWin.p)R.tieWin.a=true;   // House Always Wins (a player tie-breaker still takes precedence in laneWinner)
   if(L>=3){R.range.p=[R.range.p[0],Math.max(R.range.p[0],R.range.p[1]-1)];R.range.a=[R.range.a[0],Math.max(R.range.a[0],R.range.a[1]-1)];}   // Lowered Ceiling

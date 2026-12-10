@@ -404,9 +404,9 @@ function runResultHTML(ov){
   if(ov.brewed)lines.push(`Nuke brewed a ${CHEMS[ov.brewed].name}`);
   for(const id of (ov.newChars||(ov.newChar?[ov.newChar]:[])))lines.push(`${CHARS[id].name} unlocked`);
   if(ov.scrip)lines.push(`+${ov.scrip} NCR ${ov.scrip===1?'dollar':'dollars'}`);
-  const title=won?(r.phase==='over'?'You made it to Vegas!':'Table won'):ov.saved?(ov.grit?'Busted Out — Grit Spent':'Saved!'):'Run over';
+  const title=won?(r.phase==='over'?'You made it to Vegas!':'Table won'):ov.saved?'Grit Spent':'Run over';
   return `<div class="overlay"><div class="panel result">
-    <h2 class="${won?'':ov.saved?(ov.grit?'warn':''):'lost'}">${title}</h2>
+    <h2 class="${won?'':ov.saved?'warn':'lost'}">${title}</h2>
     <p>${esc(ov.reason)}</p>
     ${ov.delta?`<div class="gain num" data-delta="${ov.delta}">${ov.delta>0?`+<span class="cap"></span> <span class="cn">${ov.delta}</span>`:`−${capN(-ov.delta)}`}</div>`:''}
     ${lines.length?`<p style="margin-top:-8px">${esc(lines.join(' · '))}</p>`:''}

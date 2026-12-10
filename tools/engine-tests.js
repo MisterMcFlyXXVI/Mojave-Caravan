@@ -99,19 +99,22 @@ const Rp = E.baseRules(); Rp.tieWin.p = true;
 const Ra = E.baseRules(); Ra.tieWin.a = true;
 const Rb = E.baseRules(); Rb.tieWin.p = true; Rb.tieWin.a = true;
 ok('ties go to whoever has the tie rule (Benny, House Edge)', E.laneWinner(24, 24, Rp) === 'p' && E.laneWinner(24, 24, Ra) === 'a');
-ok('House Edge + Benny both holding the tie rule: the player wins the tie (no deadlock)', E.laneWinner(24, 24, Rb) === 'p');
-ok('a tie-break never changes a non-tied lane', E.laneWinner(25, 24, Rb) === 'p' && E.laneWinner(24, 25, Rb) === 'a');
-{ // Holo cards widen their own owner's sell range, for the dealer too
-  const holo = (r, s) => { const e = ent(r, s); e.card.ed = 'holo'; return e; };
-  const gp = board([[ent('9', 'S'), ent('9', 'H'), ent('8', 'C')], [], []], [], E.baseRules());   // player 26 (no Holo)
-  const ga = board([[], [], []], [], E.baseRules()); ga.a.cv = [[holo('9', 'S'), ent('9', 'H'), ent('8', 'C')], [], []];   // dealer 26 + Holo
-  ga.p.cv = [[ent('9', 'D'), ent('9', 'C'), ent('7', 'H')], [], []];                                      // player 25
-  ok('the dealer\'s Holo card makes 27 a legal dealer total', E.laneRange(ga, 'a', 0)[1] === 27 && E.laneRange(ga, 'p', 0)[1] === 26);
-  ok('lanesResult uses each side\'s own Holo range', E.lanesResult(ga)[0] === 'a');
+ok('if both sides have it, ties stay unsettled', E.laneWinner(24, 24, Rb) === null);
+ok('both tie rules cancel out, so the lane settles as soon as the tie is broken (no deadlock)', E.laneWinner(25, 24, Rb) === 'p' && E.laneWinner(23, 26, Rb) === 'a');
+{ // Holo raises the ceiling for whoever owns the caravan, dealer included
+  const g = E.newMatch(E.baseNumbers(), E.baseNumbers(), 0, E.baseRules());
+  const h = E.mk('10', 'S'); h.ed = 'holo';
+  g.a.cv = [[{ card: h, faces: [] }, { card: E.mk('9', 'S'), faces: [] }, { card: E.mk('8', 'S'), faces: [] }], [], []];   // dealer at 27
+  g.p.cv = [[{ card: E.mk('10', 'H'), faces: [] }, { card: E.mk('9', 'H'), faces: [] }, { card: E.mk('3', 'H'), faces: [] }], [], []];   // player at 22
+  ok('a dealer Holo card lets the dealer sell at 27, same as yours would', E.lanesResult(g)[0] === 'a');
 }
-// newMatch runs without data.js globals
-ok('newMatch works standalone (no withPacks/LOOKS)', (() => { const g = E.newMatch(E.baseNumbers(), E.baseNumbers(), 0); return g.p.hand.length === 8 && g.a.hand.length === 8; })());
-ok('newMatch accepts withPacks/dealerPacks through cfg', (() => { let used = 0; const g = E.newMatch(E.baseNumbers(), E.baseNumbers(), 3, null, { withPacks: (spec) => { used++; return spec; }, dealerPacks: () => [null] }); return used === 1 && g.a.hand.length === 8; })());
+{ // the engine builds a match on its own in Node, with no game data loaded
+  let g = null, err = '';
+  try { g = E.newMatch(E.baseNumbers(), E.addFaces(E.baseNumbers(), { K: 2 }), 3, E.baseRules()); } catch (e) { err = e.message; }
+  ok('newMatch works in Node without the browser data (dealer packs are optional)', g && g.p.hand.length === 8 && g.a.hand.length === 8 && g.a.deck.length === 42 - 8, err);
+  const tagged = E.newMatch(E.baseNumbers(), E.baseNumbers(), 0, E.baseRules(), { dealerPacks: (spec) => spec.map((c) => ({ ...c, pack: 'test' })) });
+  ok('newMatch takes an injected dealer-pack function', tagged.a.deck.every((c) => c.pack === 'test'));
+}
 
 // ---- no dead ends ----
 function game(rules, P1, P2, noise) {

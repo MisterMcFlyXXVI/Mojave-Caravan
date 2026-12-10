@@ -9,6 +9,45 @@ node simulate-runs.js --compare before.json after.json
 node perk-power.js                       # perks, in isolation
 ```
 
+## Latest measurements (audit pass, December 2026)
+
+Regular bot, no gear, 720 runs (60 per character, about +-6 points per character):
+
+| road | reached Vegas | avg caps left |
+|---|---:|---:|
+| Copper | 60% (was 62%) | 139 (was ~170) |
+| Gold | ~45% (measured with the Endurance 8 trial below; was 34%) | 66 |
+
+By character on Copper: Three Dog 78, Ronald 72, Benny 67, Jeanita 65, Vladmira 58, Matt 58, Chevy 58, Harold 57,
+Greg 57, Snip Snip 55, Nuke 50, Vault Dweller 50.
+
+**Tried and reverted: starting Grit at Endurance 8.** The five characters who start at 8 (Greg, Jeanita, Snip Snip,
+Harold, Chevy) jumped to 70-85% on Copper while everyone else stayed at 50-60%, the "a point of Grit is worth ~30 points"
+effect below. Grit stays at Endurance 10. Harold gets Bob's Shade (sells up to 27) to make up for his 4-card hand.
+
+Perks, `perk-power.js`, 1,200 hands each (+-3 points), scaling perks sampled across a whole run instead of at their
+mid-run peak:
+
+| rarity | edge over a plain opponent, points |
+|---|---|
+| common | Bloodhound +2, Heist +1, Ironclad +3, Royal Blood +5, Trickster +5 |
+| uncommon | Collector +2, Showcase +4, High Roller +5, Card Shark +5, Honest Work +8 |
+| rare | Wide Margin +4, Two-Tone +4 to +7, Momentum +6, Kingpin +6, Royal Courier +6, Glass Cannon +7, Hazmat +7, Jackrabbit +8, Steady Hands +7 to +8 |
+| legendary | Lead Lined +14 |
+
+High Roller (now also at High Stakes tables) went from +0.6 to +5, Collector (now counts from your second perk, up to +3)
+from -0.7 to +2, and Two-Tone moved up to rare. Honest Work (+8) is rare-level power at uncommon: a candidate to move.
+
+Boss rules, lift per table (Copper / Gold): Iron House -1.6 / -2.4, Light Pockets -1.3 / -1.5, Loaded Deck +0.4 / +2.2.
+They were 21-28% player wins at the boss before; they can no longer appear on the first two stops, never two on one
+boss, and Loaded Deck adds one Jack, one King and one Joker (was 2/2/1). Home Kings is retired (it helped the player).
+No Jokers is now the most hostile rule (-3.5 / -4.5).
+
+Economy: interest pays at most 3 caps per win (2 on Gold), wagers pay x0.5 / x0.8 / x1.2 by table (was x0.5 / x1 / x1.5).
+Wagers are still won 93% of the time by the bot, so they remain the main source of caps.
+
+## Earlier measurements
+
 ## Skill levels and difficulty (no gear)
 
 Regular bot, 480 runs per cell, after the Endurance-8 Grit rule, interest cap 3 (Gold 2), early-stop rule gating and the
@@ -106,6 +145,8 @@ with 2 extra. Late bosses are also savvier with their Kings.
 - Harold is at the bottom of the cast (50%).
 - Silver and Gold are still gentler than they could be for strong players with a full wardrobe (75% on Gold).
 - The Water Chip run isn't simulated yet.
+
+> Note: the two sections below (boss-rule rework, trading post sinks and Beyond loops) were measured before the audit pass above was merged. Where they disagree on character or perk numbers (Harold, Endurance Grit, High Roller), the audit pass wins; the sink and loop numbers still describe the current code.
 
 ## Boss rules after the rework (480 runs each tier, lift in points per table)
 

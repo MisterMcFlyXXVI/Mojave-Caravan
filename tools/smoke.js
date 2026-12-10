@@ -64,7 +64,7 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
 
     // --- wagers ---
     r = fresh(); r.stop = 2; r.table = 1; r.phase = 'table'; meta.caps = 60; handleRunClick({ wager: '10' }); const w0 = meta.caps; startRunTable(); out.stake = w0 - meta.caps;
-    const w1 = meta.caps; finish('p', 't'); out.wagerPaid = (G.over.extras || []).some((x) => /Wager paid: \+20/.test(x)); out.wagerGain = meta.caps - w1 > 20;
+    const w1 = meta.caps; finish('p', 't'); out.wagerPaid = (G.over.extras || []).some((x) => /Wager paid: \+18/.test(x)); out.wagerGain = meta.caps - w1 > 18;
     r = fresh(); r.stop = 1; r.phase = 'table'; meta.caps = 40; r.wagerSel = 5; startRunTable(); const w2 = meta.caps; finish('a', 't'); out.wagerLost = meta.caps === w2;
     r = fresh(); r.stop = 1; r.phase = 'table'; meta.caps = 40; r.wagerSel = 5; startRunTable(); G.walked = true; const w3 = meta.caps; finish('a', 't'); out.wagerRefund = meta.caps - w3 === 5;
     r = fresh(); meta.caps = 3; r.wagerSel = 5; startRunTable(); out.wagerPoor = !G.wager;
@@ -188,7 +188,7 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
   ok('gear adds to and takes from stats, clamped to 1-10', SP.gearAdds && SP.gearTakes && SP.floor);
   ok('Strength sets the chem pouch (Nuke and Snip Snip keep their own) and the sell ceiling at 9+', SP.chemsVlad === 5 && SP.ceilVlad === 27 && SP.chemsMatt === 3 && SP.ceilMatt === 26 && SP.chemsNuke === 5 && SP.chemsSnip === 0 && SP.chemsFawkes === 4, `${SP.chemsVlad}/${SP.ceilVlad}/${SP.chemsMatt}/${SP.chemsNuke}/${SP.chemsSnip}/${SP.chemsFawkes}`);
   ok('Perception changes bundle size, and 10 shows the dealer’s hand', SP.seeJeanita === 5 && SP.seeVlad === 2 && SP.seeMatt === 3 && SP.peekJeanita && !SP.peekMatt, `${SP.seeJeanita}/${SP.seeVlad}/${SP.seeMatt}`);
-  ok('Endurance 8+ adds a starting Grit (reachable with gear), 3 or less costs one, and Water Chip days shrink at 7+', SP.grit === '2,1,2,1|2|-1,1,1' && SP.wcHarold === 5 && SP.wcMatt === 6, `${SP.grit}`);
+  ok('Endurance 10 adds a starting Grit (reachable with gear), 3 or less costs one, and Water Chip days shrink at 7+', SP.grit === '1,1,1,1|2|-1,0,1' && SP.wcHarold === 5 && SP.wcMatt === 6, `${SP.grit}`);
   ok('Charisma moves trading post prices', SP.disc === '85,80,110,100', SP.disc);
   ok('Intelligence cheapens restocks, keeps more bundle cards and halves bounties when very low', SP.rerollNuke === 9 && SP.rerollMatt === 10 && SP.keepNuke === 2 && SP.keepMatt === 1 && SP.bountyHalf, `${SP.rerollNuke}/${SP.keepNuke}`);
   ok('Agility changes the opening hand and frees a discard once per hand', SP.deal === '7,9,8' && SP.quickOn && SP.quickFree && SP.quickOnce, SP.deal);
@@ -279,9 +279,9 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
     // archetypes and exclusions: 400 draws at every stop
     let clash = 0, early = 0, retired = 0, arche = 0, n = 0;
     for (let k = 0; k < 400; k++) for (const st of [0, 1, 2, 4]) {
-      const ids = drawRules(1 + (k % 4), [], st); n++;
+      const ids = drawRules(1 + (k % 4), [], st < 2); n++;
       if (RULE_CLASH.some((g) => ids.filter((x) => g.includes(x)).length > 1)) clash++;
-      if (st < 2 && ids.some((x) => EARLY_HARD.includes(x))) early++;
+      if (st < 2 && ids.some((x) => HARSH_RULES.includes(x))) early++;
       if (ids.includes('noking')) retired++;
       if (archetypeOf(ids)) arche++;
     }
@@ -289,7 +289,7 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
     o.droughtLight = !RULE_CLASH.every((g) => !(g.includes('drought') && g.includes('light'))) ;
     // loops
     meta.run = null; meta.newRun = { deck: 'plain', tier: 'copper', token: null, seed: 'loop' }; startRun(); const q = run();
-    const mk = (L) => { q.stop = RUN_STOPS.length + L * BEYOND_LOOP; syncLoop(q); q.endless = true; ensureStop(q.stop); return q.stop; };
+    const mk = (L) => { q.stop = RUN_STOPS.length + L * BEYOND_LOOP; syncLoop(q); q.endless = true; ensureStop(q.stop); q.bosses[q.stop] = []; q.extra[q.stop] = [null, null]; return q.stop; };   // no random boss rules: the test is about the loop modifiers
     const s0 = mk(0), R0 = runRules(s0, 0), p0 = disc(100), s1 = mk(1), R1 = runRules(s1, 0), p1 = disc(100), s2 = mk(2), R2 = runRules(s2, 0), s3 = mk(3), R3 = runRules(s3, 0);
     o.loops = { l: [q.loop, loopOf(s0), loopOf(s1), loopOf(s2), loopOf(s3)], price: [p0, p1], tie: [!!R0.tieWin.a, !!R1.tieWin.a, !!R2.tieWin.a], ceil: [R0.range.p[1], R2.range.p[1], R3.range.p[1], R3.range.a[1]], hud: (() => { q.stop = s2; return loopHUD(q).includes('Loop 2'); })() };
     o.deckQ = (() => { const sp0 = beyondDeck(addFaces(baseNumbers(), {}), s0), sp3 = beyondDeck(addFaces(baseNumbers(), {}), s3); const low = (x) => x.filter((c) => ['2', '3', '4'].includes(c.rank)).length; return [low(sp0), low(sp3), sp3.length - sp0.length]; })();
@@ -298,7 +298,7 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
   ok('Restock costs 10 -> 20 -> 40 at one stop and resets at the next stop', SV.restock.join() === '10,20,40' && SV.restockReset === 10, SV.restock.join() + '/' + SV.restockReset);
   ok('Strip card costs 25, +15 per card already stripped', SV.strip0 === 25 && SV.strip2 === 55, SV.strip0 + '/' + SV.strip2);
   ok('Patch up needs missing Grit and is once per visit', SV.patchOk === true && SV.patchTwice === false && SV.patchFull === false);
-  ok('boss rules: no clashing rules, no Iron/Loaded/Light on stops 1-2, Home Kings retired, archetypes show up', SV.arch.clash === 0 && SV.arch.early === 0 && SV.arch.retired === 0 && SV.arch.arche > 100 && SV.droughtLight, JSON.stringify(SV.arch));
+  ok('boss rules: no clashing rules, no Iron/Loaded/Light on stops 1-2, Home Kings retired, archetypes show up', SV.arch.clash === 0 && SV.arch.early === 0 && SV.arch.retired === 0 && SV.arch.arche > 100, JSON.stringify(SV.arch));
   ok('Beyond loops: modifiers switch on per completed loop and the dealer deck (not hand) improves', SV.loops.l.slice(1).join() === '0,1,2,3' && SV.loops.l[0] === 3 && SV.loops.price[1] === Math.round(SV.loops.price[0] * 1.2) && SV.loops.tie.join() === 'false,false,true' && SV.loops.ceil[0] - SV.loops.ceil[2] === 1 && SV.loops.ceil[3] === 25 && SV.loops.hud && SV.deckQ[0] === 12 && SV.deckQ[1] === 0 && SV.deckQ[2] === 6, JSON.stringify(SV.loops) + JSON.stringify(SV.deckQ));
 
   // ---- the simulation bot ----

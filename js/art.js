@@ -297,6 +297,18 @@ function startDust(){
   requestAnimationFrame(tick);
 }
 
+// Every art folder (card backs, portraits, companions, legends) is probed the same way: the file name is the id with
+// spaces dropped and lower-cased, and extensions are tried most-common-first so a missing file costs few 404s.
+const ART_EXTS=['webp','png','jpg','JPG','WEBP','PNG','jpeg','JPEG'];
+const artName=id=>String(id).replace(/\s+/g,'').toLowerCase();
+function probeArt(folder,id,onFound){
+  const name=artName(id);
+  const mu=manifestUrl(folder,name);   // asset-manifest.js lists the real files: request only those
+  if(mu===null)return;
+  if(mu){const im=new Image();im.onload=()=>onFound(im.src);im.src=mu;return;}
+  const tryExt=n=>{if(n>=ART_EXTS.length)return;const im=new Image();im.onload=()=>onFound(im.src);im.onerror=()=>tryExt(n+1);im.src=`${folder}/${name}.${ART_EXTS[n]}`;};
+  tryExt(0);
+}
 // Unlockable card back art: cardbacks/<id>.png|jpg|jpeg|webp. Until a real file loads (or if it is missing / misnamed),
 // every pack shows a generated 1950s Mojave casino back in its own colours; the loader below swaps the real image in on success.
 const BACK_PALETTE={ // [field, accent]
@@ -337,15 +349,11 @@ ${scroll(64,1)}${scroll(H-64,-1)}
   return _backFb[packId]=url;
 }
 function loadBackArt(){
-  const css=[],exts=['png','jpg','jpeg','webp','PNG','JPG','JPEG'];
+  const css=[];
   for(const b of LOOKS.back.filter(b=>b.art)){
     document.documentElement.style.setProperty('--back-'+b.id,`url(${renderCardBackFallback(b.id)})`);
     css.push(`[data-back="${b.id}"]{--back-bg:var(--back-${b.id}) center/cover no-repeat, #1b110b;--back-border:#00000099}`);
-    const tryExt=n=>{if(n>=exts.length)return;const im=new Image();im.onload=()=>document.documentElement.style.setProperty('--back-'+b.id,`url(${im.src})`);im.onerror=()=>tryExt(n+1);im.src=`cardbacks/${b.id}.${exts[n]}`;};
-    const mu=manifestUrl('cardbacks',b.id);
-    if(mu===null)continue;
-    if(mu){const im=new Image();im.onload=()=>document.documentElement.style.setProperty('--back-'+b.id,`url(${im.src})`);im.src=mu;continue;}
-    tryExt(0);
+    probeArt('cardbacks',b.id,src=>document.documentElement.style.setProperty('--back-'+b.id,`url(${src})`));
   }
   const st=document.createElement('style');st.textContent=css.join('\n');document.head.appendChild(st);
 }
@@ -671,30 +679,12 @@ const PORTRAIT_FILE={};
 const BOSS_ART=['garl','tandi','killian','gizmo','decker','set','lieutenant','master','overseer','scrapper-jojo','mama-tallow','gus','sergeant-brick','velvet-moreno','silver-lou','vey','big-tom','voice','dust-prophet','professor-static','ezekiel','ghost-croupier','colonel-ash'];
 // Art for companions and Legend cards: companions/<id>.jpg and legends/<id>.jpg next to index.html (PNG and WebP work too).
 const ART={comp:{},legend:{}};
-const ART_EXTS=['jpg','jpeg','png','webp','JPG','JPEG','PNG','WEBP'];
 function loadArtFolder(folder,ids,store){
-  for(const id of ids){
-    const mu=manifestUrl(folder,id);
-    if(mu===null)continue;
-    if(mu){const im=new Image();im.onload=()=>{store[id]=im.src;if(typeof render==='function'&&meta)render();};im.src=mu;continue;}
-    const tryExt=n=>{if(n>=ART_EXTS.length)return;const im=new Image();
-      im.onload=()=>{store[id]=im.src;if(typeof render==='function'&&meta)render();};
-      im.onerror=()=>tryExt(n+1);
-      im.src=`${folder}/${id}.${ART_EXTS[n]}`;};
-    tryExt(0);}
+  for(const id of ids)probeArt(folder,id,src=>{store[id]=src;if(typeof render==='function'&&meta)render();});
 }
 function loadPortraitFiles(){
   try{loadArtFolder('companions',Object.keys(GEAR).filter(id=>GEAR[id].slot==='comp'),ART.comp);loadArtFolder('legends',Object.keys(LEGENDS),ART.legend);}catch(e){}
-  const exts=ART_EXTS;
-  for(const id of [...Object.keys(PORTRAIT_FN),...BOSS_ART]){
-    const mu=manifestUrl('portraits',id);
-    if(mu===null)continue;
-    if(mu){const im=new Image();im.onload=()=>{PORTRAIT_FILE[id]=im.src;if(typeof render==='function'&&meta)render();};im.src=mu;continue;}
-    const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
-      im.onload=()=>{PORTRAIT_FILE[id]=im.src;if(typeof render==='function'&&meta)render();};
-      im.onerror=()=>tryExt(n+1);
-      im.src=`portraits/${id}.${exts[n]}`;};
-    tryExt(0);}
+  for(const id of [...Object.keys(PORTRAIT_FN),...BOSS_ART])probeArt('portraits',id,src=>{PORTRAIT_FILE[id]=src;if(typeof render==='function'&&meta)render();});
 }
 function portrait(id,locked){
   if(!locked&&PORTRAIT_FILE[id])return PORTRAIT_FILE[id];
