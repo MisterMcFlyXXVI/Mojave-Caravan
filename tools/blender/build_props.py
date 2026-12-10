@@ -592,6 +592,86 @@ def make_deck(coll):
         objs.append(o)
     return objs, 9
 
+# ------------------------------------------------------------------ prop 6: platinum chip (Lucky 38 / Strip bosses)
+def make_platinum(coll):
+    def pat(b):
+        x, y, z = b.xyz(b.obj); r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', x, x), b.math('MULTIPLY', y, y)))
+        ang = b.math('ARCTAN2', y, x)
+        # rim notches: 12 geometric slots
+        notch = b.ramp(b.math('FRACT', b.math('ADD', b.math('MULTIPLY', ang, 12 / (2 * math.pi)), 10.0)), [(0, 0), (.0, 1), (.3, 1), (.31, 0)])
+        band = b.ramp(r, [(2.38, 0), (2.40, 1)])
+        # engraved circuitry: orthogonal traces on a 0.3 grid, kept to an annulus, with solder nodes
+        def trace(c, off, w):
+            f = b.math('ABSOLUTE', b.math('SUBTRACT', b.math('FRACT', b.math('ADD', b.math('MULTIPLY', c, 1 / .3), off)), .5))
+            return b.ramp(f, [(.5 - w, 0), (.5 - w * .6, 1)])
+        gate = b.math('MULTIPLY', b.ramp(r, [(.82, 0), (.86, 1)]), b.ramp(r, [(1.92, 1), (1.96, 0)]))
+        fx = b.math('ABSOLUTE', b.math('SUBTRACT', b.math('FRACT', b.math('MULTIPLY', b.math('ADD', x, .15), 1 / .6)), .5))
+        fy = b.math('ABSOLUTE', b.math('SUBTRACT', b.math('FRACT', b.math('MULTIPLY', b.math('ADD', y, .15), 1 / .6)), .5))
+        # traces appear only where a cheap hash-like stripe mask is on, so it reads as routed paths, not a plain grid
+        sel_h = b.ramp(b.math('FRACT', b.math('MULTIPLY', b.math('ADD', b.math('MULTIPLY', x, 1.7), b.math('MULTIPLY', y, .6)), 1.3)), [(0, 1), (.7, 1), (.71, 0)])
+        sel_v = b.ramp(b.math('FRACT', b.math('MULTIPLY', b.math('SUBTRACT', b.math('MULTIPLY', y, 1.9), b.math('MULTIPLY', x, .5)), 1.1)), [(0, 1), (.7, 1), (.71, 0)])
+        lines = b.math('MAXIMUM', b.math('MULTIPLY', b.ramp(fy, [(.38, 0), (.43, 1)]), sel_h), b.math('MULTIPLY', b.ramp(fx, [(.38, 0), (.43, 1)]), sel_v))
+        nodes = b.ramp(b.math('ADD', fx, fy), [(.0, 1), (.16, 1), (.2, 0)])
+        circ = b.math('MULTIPLY', b.math('MAXIMUM', lines, b.math('MULTIPLY', nodes, .9)), gate)
+        ring = b.ramp(b.math('ABSOLUTE', b.math('SUBTRACT', r, 2.12)), [(.0, 1), (.03, 1), (.05, 0)])
+        hub = b.ramp(b.math('ABSOLUTE', b.math('SUBTRACT', r, .62)), [(.0, 1), (.04, 1), (.06, 0)])
+        eng = b.math('MAXIMUM', b.math('MAXIMUM', circ, ring), hub)
+        base = b.mix(eng, rgb(104, 106, 112), rgb(34, 36, 42))
+        return b.mix(b.math('MULTIPLY', notch, band), base, rgb(30, 31, 36))
+    plat = worn('Platinum', pat, metal=rgb(150, 154, 162), mrough=.3, prough=.4, edge=.09, chip=.4, scale=1.4, dust=.25, dirt=1.0, seed=21,
+                rust=None, metallic_wear=True, bump=.28, wear_bias=-.06)
+    plat2 = worn('PlatinumDark', rgb(70, 72, 78), metal=rgb(110, 112, 118), mrough=.4, prough=.45, edge=.1, chip=.4, scale=1.6, dust=.3, dirt=.9, seed=22, bump=.2)
+    cp = [(0, 0), (2.34, 0), (2.50, .08), (2.50, .52), (2.34, .60), (1.70, .605), (1.62, .57), (.95, .57), (.90, .605), (0, .605)]
+    def chipobj(name, m):
+        o = lathe(name, cp, coll, segs=96, smooth=50); give(o, m); bev(o, .012, 1); return o
+    placed = []
+    base = chipobj('pc0', plat2); base.location = (.25, .15, 0); base.rotation_euler = (0, 0, math.radians(30)); placed.append(base)
+    top = chipobj('pc1', plat); top.location = (-.15, -.1, .62); top.rotation_euler = (math.radians(2.5), math.radians(-2), math.radians(-18)); placed.append(top)
+    return placed, 5.2
+
+# ------------------------------------------------------------------ prop 7: Sunset Sarsaparilla star cap (Wasteland / Prospector bosses)
+def make_star_cap(coll):
+    """Sunset Sarsaparilla star cap: smooth, straight-walled skirt (no crimp) lying open-side up, the faded blue star printed on the INSIDE."""
+    def inner(b):
+        x, y, z = b.xyz(b.obj); r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', x, x), b.math('MULTIPLY', y, y)))
+        ang = b.math('ARCTAN2', y, x)
+        # flat-sided five-point star: each edge is a straight line (polygon formula), not a rounded petal
+        t5 = b.math('FRACT', b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', ang, math.pi / 2), 5 / (2 * math.pi)), 10.5))
+        a = b.math('MULTIPLY', b.math('SUBTRACT', t5, .5), 2 * math.pi / 5)                      # -36..+36 deg about the sector centre
+        R, rr = .66, .27
+        # exact straight edge: distance of the point from the edge line, in the sector frame
+        px = b.math('MULTIPLY', r, b.math('COSINE', a)); py = b.math('MULTIPLY', r, b.math('SINE', b.math('ABSOLUTE', a)))
+        ox, oy = R, 0.0; ix, iy = rr * math.cos(math.radians(36)), rr * math.sin(math.radians(36))
+        ex, ey = ix - ox, iy - oy; ln = math.hypot(ex, ey); nx, ny = ey / ln, -ex / ln              # outward normal of the tip->vertex edge
+        d = b.math('SUBTRACT', b.math('ADD', b.math('MULTIPLY', b.math('SUBTRACT', px, ox), nx), b.math('MULTIPLY', b.math('SUBTRACT', py, oy), ny)), 0.0)
+        star = b.ramp(d, [(-.01, 1), (.0, 0)])
+        liner = b.mix(b.ramp(r, [(.82, 0), (.86, 1)]), rgb(168, 146, 104), rgb(122, 100, 66))
+        return b.mix(b.math('MULTIPLY', star, b.ramp(r, [(.80, 1), (.84, 0)])), liner, rgb(62, 94, 150))
+    star_in = worn('StarInner', inner, metal=rgb(120, 120, 116), mrough=.36, prough=.42, edge=.07, chip=.5, scale=2.0, dust=.1, dirt=.7, seed=31, wear_bias=-.02)
+    def outer(b):
+        x, y, z = b.xyz(b.obj); r = b.math('SQRT', b.math('ADD', b.math('MULTIPLY', x, x), b.math('MULTIPLY', y, y)))
+        ring = b.ramp(b.math('ABSOLUTE', b.math('SUBTRACT', r, 0.84)), [(.0, 1), (.04, 1), (.06, 0)])
+        return b.mix(ring, rgb(150, 78, 34), rgb(186, 168, 126))                       # sunset-orange dome, cream ring
+    top = worn('SarsOuter', outer, metal=rgb(120, 120, 116), mrough=.5, prough=.62, edge=.07, chip=.5, scale=2.0, dust=.08, dirt=.5, seed=32, wear_bias=-.02)
+    tin = worn('Tin', rgb(150, 150, 146), metal=rgb(170, 170, 166), prough=.36, mrough=.36, edge=.2, chip=0, scale=2, dust=.12, dirt=.5, seed=4,
+               rust=rgb(120, 66, 34), bare_edge_only=True, wear_bias=2.0)
+    tin_in = worn('TinInner', rgb(112, 104, 92), metal=rgb(150, 150, 146), prough=.45, mrough=.4, edge=.2, chip=.2, scale=2, dust=.2, dirt=.8, seed=6,
+                  rust=rgb(110, 60, 30), bare_edge_only=False, wear_bias=.3)
+    # the original fluted crimp profile from the caps prop
+    prof = [(1.38, 0.0), (1.33, .14), (1.25, .36), (1.19, .54), (1.12, .61), (.98, .66), (.55, .665), (.0, .64)]
+    def mod(i, t, r, z):
+        amp = [1.0, .95, .75, .35, 0, 0, 0, 0][i] * .12
+        return r + amp * (abs(math.sin(10.5 * t)) ** .8 - .45), z
+    def cap():
+        # slots: 0 painted dome, 1 outer skirt tin, 2 inner floor (star), 3 inner skirt tin
+        o = lathe('cap', prof, coll, segs=21 * 8, mod=mod, mats=lambda i: 0 if i >= 4 else 1, smooth=60)
+        sd = o.modifiers.new('sol', 'SOLIDIFY'); sd.thickness = .045; sd.offset = -1; sd.material_offset = 2
+        give(o, top, tin, star_in, tin_in); bev(o, .012, 1); return o
+    placed = []
+    hi = cap(); hi.name = 'sc_open'; hi.rotation_euler = (math.radians(180 + 5), math.radians(-3), math.radians(-14)); hi.location = (0, 0, .70); placed.append(hi)  # dome down, mouth up
+    lo = cap(); lo.name = 'sc_closed'; lo.location = (3.0, 1.4, 0); lo.rotation_euler = (0, 0, math.radians(40)); placed.append(lo)                          # a spare, dome up
+    return placed, 4.8
+
 # ------------------------------------------------------------------ seamless table surfaces
 TILE = 10.0   # world size of one tile; UVs come from object coords so the plane can overhang the camera frame
 
@@ -718,6 +798,8 @@ PROPS = {
     'shells': ('shotgun_shells',  make_shells, (512, 512), dict(yaw=0)),
     'nuke':   ('mini_nuke',       make_nuke,  (512, 512),  dict(yaw=10)),
     'deck':   ('deck_stack',      make_deck,  (512, 512),  dict(yaw=-8)),
+    'platinum': ('platinum_chip', make_platinum, (512, 512), dict(yaw=-6)),
+    'starcap':  ('star_cap',      make_star_cap, (512, 512), dict(yaw=0)),
 }
 
 def render_prop(key, samples, preview, outdir):

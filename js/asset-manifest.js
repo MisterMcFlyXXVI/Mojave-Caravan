@@ -135,7 +135,9 @@ window.ASSET_MANIFEST={
   "caps_stack": "caps_stack.png",
   "deck_stack": "deck_stack.png",
   "mini_nuke": "mini_nuke.png",
+  "platinum_chip": "platinum_chip.png",
   "shotgun_shells": "shotgun_shells.png",
+  "star_cap": "star_cap.png",
   "table_saloon": "table_saloon.png",
   "table_strip": "table_strip.png",
   "tabletop_radio": "tabletop_radio.png"
