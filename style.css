@@ -252,6 +252,7 @@ details.rules ul{padding-left:18px;margin:10px 0 0;display:grid;gap:6px;max-widt
 .result{max-width:380px;width:100%;text-align:center;padding:26px 20px}
 .result h2{font-size:34px;color:var(--neon);text-shadow:0 0 18px #ff7a2a88}
 .result h2.lost{color:var(--muted);text-shadow:none}
+.result h2.warn{color:#e0894a;text-shadow:0 0 14px #b13a2e88;font-size:28px}  /* lost a table but the run goes on: neutral warning, not a win */
 .result p{color:var(--muted)}
 .result .gain{font-family:var(--display);font-size:28px;color:var(--bone);margin:10px 0 18px}
 
@@ -943,15 +944,15 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
 .cornerrow{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .radiobtn{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--muted);font:inherit;-webkit-tap-highlight-color:transparent;line-height:0}
 .radiobtn .sp-radio{width:124px;height:62px;transition:filter .25s,transform .12s}
-.radiobtn.on .sp-radio{filter:drop-shadow(0 0 6px #ffb64290)}
-.radiobtn.off .sp-radio{filter:grayscale(1) brightness(.5) contrast(.9)}
+.radiobtn.is-active .sp-radio{filter:drop-shadow(0 0 6px #ffb64290)}
+.radiobtn.is-muted .sp-radio{filter:grayscale(1) brightness(.5) contrast(.9) drop-shadow(0 0 0 transparent)}  /* dial glow off */
 .radiobtn:active .sp-radio{transform:scale(.93)}
 .radiobtn:focus-visible{outline:2px solid var(--neon);outline-offset:3px;border-radius:8px}
 .radiobtn.corner{margin-right:2px}
 .radiobtn.strip .sp-radio{width:92px;height:46px}
 .radio-txt{display:inline-block;line-height:1.2;font-size:12px;padding:4px 10px;border-radius:999px;background:#00000055;border:1px solid #ffffff1a}
 .has-sp-radio .radio-txt{display:none}
-.radiobtn.off .radio-txt{opacity:.6}
+.radiobtn.is-muted .radio-txt{opacity:.6}
 /* nuke: boss accents */
 .prehand .nukeacc{float:left;width:84px;height:84px;margin:0 10px 6px 0;filter:drop-shadow(0 3px 5px #0008)}
 .rt-head .nukemini{width:44px;height:44px;margin-left:auto}
@@ -1003,3 +1004,13 @@ html.has-tbl-strip[data-venue="strip"][data-mat="saloon"]{--mat-bg:radial-gradie
 @keyframes aberr{0%{text-shadow:3px 0 #ff2a3a,-3px 0 #2affff;box-shadow:3px 0 0 #ff2a3acc,-3px 0 0 #2affffcc,0 0 24px #ffb64299}55%{text-shadow:2px 0 #ff2a3a,-2px 0 #2affff;box-shadow:2px 0 0 #ff2a3a88,-2px 0 0 #2affff88}100%{text-shadow:0 0 0 transparent;box-shadow:0 0 0 0 transparent}}
 .ambflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,182,66,.30),rgba(255,182,66,.07) 70%,transparent);mix-blend-mode:screen}
 @media (prefers-reduced-motion: reduce){.aberr,.lane.bustshake.aberr{animation:none}.stampmark.fresh{animation:none}}
+
+/* ---- home bar: no empty left slot; sticky modal header/footer so Close and Deal in stay reachable ---- */
+body[data-screen="home"] .wordmark{display:none}
+body[data-screen="home"] .topbar{justify-content:flex-end}
+.rulespop .panel .sect-h:first-child{position:sticky;top:-16px;z-index:3;margin:-16px -16px 8px;padding:12px 16px 8px;background:#211510;border-bottom:1px solid #ffffff12}
+.prehand{max-height:90vh;max-height:90dvh;overflow:auto}
+.prehand>.hubbtns:last-child{position:sticky;bottom:-16px;z-index:3;margin:0 -16px -16px;padding:10px 16px 14px;background:linear-gradient(#1b100a00,#1b100a 28%)}
+@media (max-width:820px){
+  .rulespop .panel{max-height:92vh;max-height:92dvh}
+}

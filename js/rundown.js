@@ -29,7 +29,7 @@ const RUNDOWN=[
     art:()=>`<div class="mrow">${miniCv([['8','D','K'],['10','D']],{v:26,label:'King on the 8'})}${miniCv([['3','C'],['6','C','Q♥']],{v:9,dir:'▼ ♥',label:'Queen flips it'})}${miniCv([['5','S'],['9','S','J']],{v:'14→5',label:'Jack on the 9'})}</div>`},
   {title:'Busting and messing with the dealer',body:`<p>Over 26 is a <b>bust</b>. A busted caravan can’t sell until you bring it back down, with a Jack or by disbanding.</p>
     <p>You can’t put number cards on the dealer’s caravans, but face cards go anywhere. A <b>King on their big card</b> is the classic way to bust them. They’ll do it to you, too.</p>`,
-    art:()=>`<div class="mrow"><div class="mlab">Dealer</div>${miniCv([['10','S'],['8','S','K']],{v:26})}<span class="marrow">→</span>${miniCv([['10','S'],['8','S','K K']],{v:34,tag:'Bust'})}</div><p class="mcap">One more King on their 8 and their 26 becomes 34.</p>`},
+    art:()=>`<div class="mrow"><div class="mlab">Dealer</div>${miniCv([['10','S'],['8','S','K']],{v:26})}<span class="marrow">→</span>${miniCv([['10','S'],['8','S','K K']],{v:42,tag:'Bust'})}</div><p class="mcap">One more King on their 8 and their 26 becomes 42: 10 + (8 × 2 × 2).</p>`},
   {title:'How the hand ends',body:`<p>The hand ends only when <b>all three matchups are settled at the same time</b>: in each pair, one side is at 21–26 and beats the other.</p>
     <p>An exact tie, both sides under 21, or both busting doesn’t count yet. Then whoever sold <b>two or three</b> caravans wins, and the winners get stamped <b>SOLD</b>.</p>
     <p>During play, tags show <b>AHEAD</b> and <b>BEHIND</b>. Nothing is final until the end.</p>`,
@@ -90,7 +90,10 @@ const PROP_FILE={};
 function loadPropFiles(){
   if(!PROPS_ON)return;
   const exts=["webp","png"];
-  for(const p of TABLE_PROPS){const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
+  for(const p of TABLE_PROPS){
+    const mu=manifestUrl('props',p.id);if(mu===null)continue;
+    if(mu){const im=new Image();im.onload=()=>{PROP_FILE[p.id]=im.src;if(meta&&(screen==='match'||screen==='look'))render();};im.src=mu;continue;}
+    const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
     im.onload=()=>{PROP_FILE[p.id]=im.src;if(meta&&(screen==='match'||screen==='look'))render();};im.onerror=()=>tryExt(n+1);im.src=`props/${p.id}.${exts[n]}`;};tryExt(0);}
 }
 const propUnlocked=id=>(meta.propsUnlocked||[]).includes(id);

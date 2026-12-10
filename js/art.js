@@ -333,6 +333,9 @@ function loadBackArt(){
     document.documentElement.style.setProperty('--back-'+b.id,`url(${renderCardBackFallback(b.id)})`);
     css.push(`[data-back="${b.id}"]{--back-bg:var(--back-${b.id}) center/cover no-repeat, #1b110b;--back-border:#00000099}`);
     const tryExt=n=>{if(n>=exts.length)return;const im=new Image();im.onload=()=>document.documentElement.style.setProperty('--back-'+b.id,`url(${im.src})`);im.onerror=()=>tryExt(n+1);im.src=`cardbacks/${b.id}.${exts[n]}`;};
+    const mu=manifestUrl('cardbacks',b.id);
+    if(mu===null)continue;
+    if(mu){const im=new Image();im.onload=()=>document.documentElement.style.setProperty('--back-'+b.id,`url(${im.src})`);im.src=mu;continue;}
     tryExt(0);
   }
   const st=document.createElement('style');st.textContent=css.join('\n');document.head.appendChild(st);
@@ -662,6 +665,9 @@ const ART={comp:{},legend:{}};
 const ART_EXTS=['jpg','jpeg','png','webp','JPG','JPEG','PNG','WEBP'];
 function loadArtFolder(folder,ids,store){
   for(const id of ids){
+    const mu=manifestUrl(folder,id);
+    if(mu===null)continue;
+    if(mu){const im=new Image();im.onload=()=>{store[id]=im.src;if(typeof render==='function'&&meta)render();};im.src=mu;continue;}
     const tryExt=n=>{if(n>=ART_EXTS.length)return;const im=new Image();
       im.onload=()=>{store[id]=im.src;if(typeof render==='function'&&meta)render();};
       im.onerror=()=>tryExt(n+1);
@@ -672,6 +678,9 @@ function loadPortraitFiles(){
   try{loadArtFolder('companions',Object.keys(GEAR).filter(id=>GEAR[id].slot==='comp'),ART.comp);loadArtFolder('legends',Object.keys(LEGENDS),ART.legend);}catch(e){}
   const exts=ART_EXTS;
   for(const id of [...Object.keys(PORTRAIT_FN),...BOSS_ART]){
+    const mu=manifestUrl('portraits',id);
+    if(mu===null)continue;
+    if(mu){const im=new Image();im.onload=()=>{PORTRAIT_FILE[id]=im.src;if(typeof render==='function'&&meta)render();};im.src=mu;continue;}
     const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
       im.onload=()=>{PORTRAIT_FILE[id]=im.src;if(typeof render==='function'&&meta)render();};
       im.onerror=()=>tryExt(n+1);
@@ -737,6 +746,7 @@ const spriteUrl=id=>`assets/props/${SPRITES[id]}.png`;
 (function loadSprites(){
   const h=document.documentElement;
   for(const id of Object.keys(SPRITES)){
+    if(window.ASSET_MANIFEST&&window.ASSET_MANIFEST.sprites&&!window.ASSET_MANIFEST.sprites[SPRITES[id]])continue;
     const im=new Image();
     im.onload=()=>{h.style.setProperty('--sp-'+id,`url("${spriteUrl(id)}")`);h.classList.add('has-sp-'+id);};
     im.src=spriteUrl(id);
@@ -757,5 +767,5 @@ function gritPips(r){
 // The tabletop radio is the sound-effects switch (same data-opt the Options screen uses).
 function radioToggleHTML(cls){
   const on=!!(meta&&meta.opt&&meta.opt.sound);
-  return `<button class="radiobtn ${on?'on':'off'}${cls?' '+cls:''}" data-opt="sound:${!on}" aria-pressed="${on}" aria-label="Sound effects ${on?'on':'off'}. Tap to turn them ${on?'off':'on'}.">${spr('radio')}<span class="radio-txt">♪ Sound ${on?'on':'off'}</span></button>`;
+  return `<button class="radiobtn ${on?'on is-active':'off is-muted'}${cls?' '+cls:''}" data-opt="sound:${!on}" aria-pressed="${on}" aria-label="Sound effects ${on?'on':'off'}. Tap to turn them ${on?'off':'on'}.">${spr('radio')}<span class="radio-txt">♪ Sound ${on?'on':'off'}</span></button>`;
 }

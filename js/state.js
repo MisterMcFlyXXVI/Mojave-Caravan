@@ -81,8 +81,20 @@ function cardHTML(c){
 // Your own symbols: drop spade, heart, diamond and club (.svg, .png or .webp, any shape on a transparent background) into suits/.
 // They are used as a stencil, so they take the card's ink colour (red, black, four-color, Currency green...).
 const SUIT_FILE={},SUIT_ART={},SUIT_NAME={S:'spade',H:'heart',D:'diamond',C:'club'};
+// js/asset-manifest.js (tools/gen-manifest.js) lists the real files per folder, so loaders request only what exists.
+// manifestUrl returns a URL, null (manifest present but no such file: use the stand-in, no request) or undefined (no manifest: probe).
+function manifestUrl(folder,id){
+  const M=window.ASSET_MANIFEST;if(!M||!M[folder])return undefined;
+  return M[folder][id]?`${folder}/${encodeURI(M[folder][id])}`:null;
+}
 function loadSuitFiles(){
-  for(const s of SUITS){const exts=['svg','png','webp'],name=SUIT_NAME[s];const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
+  for(const s of SUITS){const exts=['svg','png','webp'],name=SUIT_NAME[s];
+    const mu=manifestUrl('suits',name),mua=manifestUrl('suits',name+'-art');
+    if(mu!==undefined||mua!==undefined){  // manifest present: request only the files that exist
+      if(mu){const im=new Image();im.onload=()=>{SUIT_FILE[s]=im.src;if(typeof meta!=='undefined'&&meta&&typeof render==='function')render();};im.src=mu;}
+      if(mua){const ar=new Image();ar.onload=()=>{SUIT_ART[s]=ar.src;if(typeof meta!=='undefined'&&meta&&typeof render==='function')render();};ar.src=mua;}
+      continue;}
+    const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
     im.onload=()=>{SUIT_FILE[s]=im.src;if(typeof meta!=='undefined'&&meta&&typeof render==='function')render();};im.onerror=()=>tryExt(n+1);im.src=`suits/${name}.${exts[n]}`;};tryExt(0);
     const ar=new Image();ar.onload=()=>{SUIT_ART[s]=ar.src;if(typeof meta!=='undefined'&&meta&&typeof render==='function')render();};ar.src=`suits/${name}-art.png`;}  // full-colour art: used only for the big centre symbol
 }
@@ -92,7 +104,10 @@ const suitPip=s=>SUIT_ART[s]?`<img class="pipart" src="${SUIT_ART[s]}" alt="">`:
 const FACE_FILE={},FACE_WIDE={};
 function loadFaceFiles(){
   const ids=['JK'];for(const r of ['J','Q','K'])for(const s of SUITS)ids.push(r+s);
-  for(const id of ids){const exts=['webp','png'];const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
+  for(const id of ids){const exts=['webp','png'];
+    const mu=manifestUrl('faces',id);if(mu===null)continue;
+    if(mu){const im=new Image();im.onload=()=>{FACE_FILE[id]=im.src;FACE_WIDE[id]=im.naturalWidth/im.naturalHeight>1.45;if(typeof meta!=='undefined'&&meta&&typeof render==='function')render();};im.src=mu;continue;}
+    const tryExt=n=>{if(n>=exts.length)return;const im=new Image();
     im.onload=()=>{FACE_FILE[id]=im.src;FACE_WIDE[id]=im.naturalWidth/im.naturalHeight>1.45;if(typeof meta!=='undefined'&&meta&&typeof render==='function')render();};im.onerror=()=>tryExt(n+1);im.src=`faces/${id}.${exts[n]}`;};tryExt(0);}
 }
 const suitIcon=s=>SUIT_FILE[s]?`<span class="sx img" aria-hidden="true" style="--m:url(${SUIT_FILE[s]})"></span>`:`<svg class="sx" viewBox="0 0 24 24" aria-hidden="true"><use href="#sx-${s}"/></svg>`;
