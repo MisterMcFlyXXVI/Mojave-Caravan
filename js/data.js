@@ -133,7 +133,7 @@ const PERKS={
   lead:{name:'Lead Lined',desc:'The dealer’s Jacks can’t touch your caravans.'},
   twotone:{name:'Two-Tone',desc:'Any card of the same color counts as matching suit for you.'},
   cool:{name:'Cool Head',desc:'Disbanding a caravan doesn’t use up your turn.'},
-  roller:{name:'High Roller',desc:'You hold 1 more card at Boss tables, and table winnings pay 25% more.'},
+  roller:{name:'High Roller',desc:'You hold 1 more card at High Stakes and Boss tables, and table winnings pay 25% more.'},
   hunter:{name:'Bounty Hunter',desc:'Bounties pay double, and the first one you collect each run restores 1 Grit (up to 2).'},
 };
 const CHEMS={

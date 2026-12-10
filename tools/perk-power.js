@@ -19,7 +19,7 @@ const other = (s) => (s === 'p' ? 'a' : 'p');
 const addCards = (spec, n, extra) => { let k = 0; for (let i = 0; i < spec.length && k < n; i++) if (E.isNum(spec[i]) && !spec[i].mod && !spec[i].ed) { Object.assign(spec[i], extra); k++; } };
 // Scaling perks grow over a run, so a single hand samples a point in the run (table 0-17 of a 6-stop run) and uses the
 // value the perk would have there: about 0.7 Kings played and 0.85 tables won per table, 1 perk at the start and
-// roughly 1 more every 4 tables. High Roller only acts at Boss tables, which are 1 table in 3.
+// roughly 1 more every 4 tables. High Roller only acts at High Stakes and Boss tables, 2 tables in 3.
 const runPoint = () => Math.floor(Math.random() * 18);
 const PERKS = {
   wide:       (R, s) => { R.range[s] = [R.range[s][0] - 2, R.range[s][1]]; },
@@ -35,8 +35,8 @@ const PERKS = {
   hazmat:     (R, s) => { R.jokerproof[s] = true; },
   courier:    (R, s) => { R.freeRank[s].push('K'); },
   cannon:     (R, s, spec) => { R.glassMult[s] = 3; addCards(spec, 3, { mod: 'glass' }); },
-  collector:  (R, s) => { const perks = Math.min(5, 1 + Math.floor(runPoint() / 4)); R.range[s] = [R.range[s][0], R.range[s][1] + Math.max(0, perks - 2)]; },
-  roller:     (R, s) => { if (Math.random() < 1 / 3) R.hand[s] += 1; },               // Boss tables only
+  collector:  (R, s) => { const perks = Math.min(5, 1 + Math.floor(runPoint() / 4)); R.range[s] = [R.range[s][0], R.range[s][1] + Math.min(3, Math.max(0, perks - 1))]; },
+  roller:     (R, s) => { if (Math.random() < 2 / 3) R.hand[s] += 1; },               // High Stakes and Boss tables
   nose:       (R, s) => { R.exact26[s] = true; },
   honest:     (R, s) => { R.numProof[s] = true; },
   heist:      (R, s) => { R.heist[s] = true; },

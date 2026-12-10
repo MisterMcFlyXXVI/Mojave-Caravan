@@ -285,8 +285,8 @@ function runAddCard(c){const n={...c};delete n.id;const b=runPackBack();if(b)n.p
 const edLine=c=>c&&c.ed&&EDITIONS[c.ed]?`${EDITIONS[c.ed].name}: ${EDITIONS[c.ed].desc}`:'';
 const PERK_RARITY={
   nose:'common',heist:'common',scrapper:'common',ironclad:'common',royal:'common',cool:'common',prospector:'common',scav:'common',
-  honest:'uncommon',shark:'uncommon',twotone:'uncommon',roller:'uncommon',collector:'uncommon',showcase:'uncommon',hunter:'uncommon',
-  wide:'rare',kingpin:'rare',momentum:'rare',jackrabbit:'rare',courier:'rare',steady:'rare',hazmat:'rare',cannon:'rare',
+  honest:'uncommon',shark:'uncommon',roller:'uncommon',collector:'uncommon',showcase:'uncommon',hunter:'uncommon',
+  wide:'rare',twotone:'rare',kingpin:'rare',momentum:'rare',jackrabbit:'rare',courier:'rare',steady:'rare',hazmat:'rare',cannon:'rare',
   lead:'legendary',insure:'legendary',
 };
 
@@ -298,7 +298,7 @@ Object.assign(PERKS,{
   prospector:{name:'Prospector',desc:'Interest can pay up to 3 more caps.'},
   kingpin:{name:'Kingpin',desc:'Scales: every 2 Kings you play this run raise your sell ceiling by 1 (up to +4).'},
   nose:{name:'Bloodhound',desc:'Whenever one of your caravans reaches 25 or 26, draw 2 cards.'},
-  collector:{name:'Collector',desc:'Every perk you own beyond your second raises your sell ceiling by 1.'},
+  collector:{name:'Collector',desc:'Every perk you own beyond your first raises your sell ceiling by 1 (up to +3).'},
   momentum:{name:'Momentum',desc:'Scales: +1 hand size for every 4 tables you win this run (up to +2).'},
   honest:{name:'Honest Work',desc:'Your number cards with no face card on them can’t be removed by Jacks or Jokers.'},
   ironclad:{name:'Ironclad',desc:'Steel cards in your caravans are worth 2 more.'},
@@ -446,8 +446,8 @@ function runRules(s,t){
   if(has('scrapper'))R.freeRank.p.push('JK');
   if(has('hazmat'))R.jokerproof.p=true;
   if(has('cannon'))R.glassMult.p=3;
-  if(has('collector'))R.range.p=[R.range.p[0],R.range.p[1]+Math.max(0,meta.perks.length-2)];
-  if(has('roller')&&t===2)R.hand.p+=1;
+  if(has('collector'))R.range.p=[R.range.p[0],R.range.p[1]+Math.min(3,Math.max(0,meta.perks.length-1))];
+  if(has('roller')&&t>=1)R.hand.p+=1;
   if(has('nose'))R.exact26.p=true;
   if(has('honest'))R.numProof.p=true;
   if(has('heist'))R.heist.p=true;
