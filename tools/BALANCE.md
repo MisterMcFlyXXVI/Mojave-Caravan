@@ -9,6 +9,43 @@ node simulate-runs.js --compare before.json after.json
 node perk-power.js                       # perks, in isolation
 ```
 
+## Latest measurements (audit pass, December 2026)
+
+Regular bot, no gear, 720 runs per road (60 per character, about +-6 points per character):
+
+| road | reached Vegas | avg caps left |
+|---|---:|---:|
+| Copper | 69% (was 62%) | 153 (was ~170) |
+| Gold | 45% (was 34%) | 66 |
+
+By character, Copper / Gold: Greg 85/57, Jeanita 83/53, Snip Snip 83/60, Three Dog 78/40, Harold 73/52, Ronald 72/42,
+Chevy 70/55, Benny 67/38, Vladmira 58/30, Matt 58/37, Nuke 50/48, Vault Dweller 50/30. **The five characters who start
+at Endurance 8 (Greg, Jeanita, Snip Snip, Harold, Chevy) now get a starting Grit and sit at the top**, which is the
+"a point of Grit is worth ~30 points" effect below. Chevy's and Jeanita's new drawbacks pull them back only partly.
+
+Perks, `perk-power.js`, 1,200 hands each (+-3 points), scaling perks sampled across a whole run instead of at their
+mid-run peak:
+
+| rarity | edge over a plain opponent, points |
+|---|---|
+| common | Bloodhound +2, Heist +1, Ironclad +3, Royal Blood +5, Trickster +5 |
+| uncommon | Collector +2, Showcase +4, High Roller +5, Card Shark +5, Honest Work +8 |
+| rare | Wide Margin +4, Two-Tone +4 to +7, Momentum +6, Kingpin +6, Royal Courier +6, Glass Cannon +7, Hazmat +7, Jackrabbit +8, Steady Hands +7 to +8 |
+| legendary | Lead Lined +14 |
+
+High Roller (now also at High Stakes tables) went from +0.6 to +5, Collector (now counts from your second perk, up to +3)
+from -0.7 to +2, and Two-Tone moved up to rare. Honest Work (+8) is rare-level power at uncommon: a candidate to move.
+
+Boss rules, lift per table (Copper / Gold): Iron House -1.6 / -2.4, Light Pockets -1.3 / -1.5, Loaded Deck +0.4 / +2.2.
+They were 21-28% player wins at the boss before; they can no longer appear on the first two stops, never two on one
+boss, and Loaded Deck adds one Jack, one King and one Joker (was 2/2/1). Home Kings is retired (it helped the player).
+No Jokers is now the most hostile rule (-3.5 / -4.5).
+
+Economy: interest pays at most 3 caps per win (2 on Gold), wagers pay x0.5 / x0.8 / x1.2 by table (was x0.5 / x1 / x1.5).
+Wagers are still won 93% of the time by the bot, so they remain the main source of caps.
+
+## Earlier measurements
+
 ## Skill levels and difficulty (no gear)
 
 |         | Copper | Gold |

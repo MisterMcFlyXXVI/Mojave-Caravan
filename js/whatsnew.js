@@ -1,6 +1,13 @@
 // "What's new": shown once on the first open after an update. To announce a release, add an entry at the TOP of
 // WHATS_NEW with a new id and a few short lines. Players who haven't seen that id get the card; brand-new players don't.
 const WHATS_NEW=[
+  {id:'2026-12-a',title:'Balance pass',lines:[
+    '<b>Endurance 8 or more</b> now gives a starting Grit.',
+    'Character drawbacks are real trade-offs now: <b>Nuke</b> pays 20% more at the trading post, <b>Chevy</b>’s caravans sell up to 25, and <b>Jeanita</b> carries 1 fewer chem. No more cuts to winnings.',
+    'The harshest boss rules (Iron House, Loaded Deck, Light Pockets) never show up on the first two stops, and never two at once. Home Kings is retired.',
+    '<b>High Roller</b> now works at High Stakes tables too, <b>Collector</b> counts from your second perk, and <b>Two-Tone</b> is now rare.',
+    'Interest pays at most 3 caps a table (2 on Gold), and wagers pay a little less at High Stakes and Boss tables.',
+  ]},
   {id:'2026-11-e',title:'Revolver and NCR pay',lines:[
     'Tables pay a little less NCR (the first table of each stop pays none on the Copper Road), and <b>Currency</b> cards pay once per stop instead of once per table. Gear should feel earned again.',
     'The <b>Lucky Revolver</b> now adds an extra card on top of a high Luck (3 with Luck 9+), instead of doing the same thing Luck 9 already does.',

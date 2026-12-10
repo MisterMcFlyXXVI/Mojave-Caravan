@@ -393,7 +393,7 @@ function rulesWithSwapHTML(r,s,t,ids){
   }).join('<br>')+(can?'<br><span class="note">Bribe the house to swap one boss rule. Once per boss.</span>':'');
 }
 // Wagers: stake caps on a table. A win returns the stake plus a bonus; a loss forfeits it. Riskier tables pay more.
-const wagerMax=s=>5+3*s, WAGER_ODDS=[.5,1,1.5];
+const wagerMax=s=>5+3*s, WAGER_ODDS=[.5,.8,1.2];   // trimmed from 1 and 1.5: wagers were the biggest cap snowball (93% won, +26 caps per wagered hand)
 function wagerRowHTML(r,s,t){
   const mx=wagerMax(s),opts=[0,5,10,20,40].filter(x=>x===0||(x<=meta.caps&&x<=mx)),sel=((r.wagerSel||0)<=meta.caps&&(r.wagerSel||0)<=mx)?(r.wagerSel||0):0,mult=WAGER_ODDS[t];
   return `<dt>Wager</dt><dd>${opts.map(x=>`<button class="btn${x===sel?' hot':''}" data-wager="${x}" style="padding:3px 10px;margin:0 4px 4px 0">${x?capN(x):'None'}</button>`).join('')}<br><span class="note">${sel?`Win: your ${sel} back plus ${Math.round(sel*mult)} more. Lose: it’s gone.`:`Stake caps on this table (up to ${mx}). Win and it comes back with a ${Math.round(mult*100)}% bonus. Lose and it’s gone.`}</span></dd>`;
@@ -470,7 +470,7 @@ function runRules(s,t){
   if(gear('dynamite'))R.bigJoker.p=true;
   if(isChar('snipsnip'))R.spareParts.p=true;
   if(isChar('benny')){R.tieWin.p=true;R.hand.a+=1;}   // Double-Crosser: nobody trusts him, so every dealer holds an extra card
-  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);R.range.p=[R.range.p[0],R.range.p[1]+1];}  // Old Bones, offset by Bob's Shade
+  if(isChar('harold'))R.hand.p=Math.max(3,R.hand.p-1);  // Old Bones (his Endurance 8 now pays for it with a starting Grit)
   if(isChar('chevy'))R.range.p=[R.range.p[0],R.range.p[1]-1];  // Built to Spec
   return R;
 }

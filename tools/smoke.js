@@ -64,7 +64,7 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
 
     // --- wagers ---
     r = fresh(); r.stop = 2; r.table = 1; r.phase = 'table'; meta.caps = 60; handleRunClick({ wager: '10' }); const w0 = meta.caps; startRunTable(); out.stake = w0 - meta.caps;
-    const w1 = meta.caps; finish('p', 't'); out.wagerPaid = (G.over.extras || []).some((x) => /Wager paid: \+20/.test(x)); out.wagerGain = meta.caps - w1 > 20;
+    const w1 = meta.caps; finish('p', 't'); out.wagerPaid = (G.over.extras || []).some((x) => /Wager paid: \+18/.test(x)); out.wagerGain = meta.caps - w1 > 18;
     r = fresh(); r.stop = 1; r.phase = 'table'; meta.caps = 40; r.wagerSel = 5; startRunTable(); const w2 = meta.caps; finish('a', 't'); out.wagerLost = meta.caps === w2;
     r = fresh(); r.stop = 1; r.phase = 'table'; meta.caps = 40; r.wagerSel = 5; startRunTable(); G.walked = true; const w3 = meta.caps; finish('a', 't'); out.wagerRefund = meta.caps - w3 === 5;
     r = fresh(); meta.caps = 3; r.wagerSel = 5; startRunTable(); out.wagerPoor = !G.wager;
