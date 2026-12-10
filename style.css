@@ -990,7 +990,7 @@ html.has-tbl-strip[data-venue="strip"][data-mat="saloon"]{--mat-bg:radial-gradie
 .card.face:not(.joker):not(.back){background:var(--tex-cardgrain) 0 0/140px 140px, var(--tex-wear) 0 0/100% 100%, var(--tex-paper) 0 0/160px 160px, var(--face-bg)}
 /* decks sit on the table: the rendered stack goes under each pile */
 .deckpile{isolation:isolate}
-.has-sp-deck .deckpile::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(var(--cw) * .07 + 3px);width:calc(var(--cw) * 1.75);aspect-ratio:1;transform:translateX(-50%);background:var(--sp-deck) center/contain no-repeat;pointer-events:none;opacity:.9;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%)}
+.has-sp-deck .deckpile::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(var(--cw) * .07 + 3px);width:calc(var(--cw) * 1.75);aspect-ratio:1;transform:translateX(-50%);background:var(--sp-deck) center/contain no-repeat;pointer-events:none;opacity:.9;-webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 96%),linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(0deg,transparent 0,#000 16%);-webkit-mask-composite:source-in,source-in;mask-image:radial-gradient(closest-side,#000 62%,transparent 96%),linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(0deg,transparent 0,#000 16%);mask-composite:intersect,intersect}   /* the render is cropped at its right and bottom edges: fade all three away so no rectangle shows */
 /* saloon lamp vignette + CRT scanlines (inside #ambience, so they follow the "Saloon lighting" option) */
 #ambience .lampvig{position:absolute;inset:0;background:radial-gradient(ellipse 62% 52% at 50% 36%,rgba(255,182,66,.08),transparent 72%),radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.5) 100%)}
 #ambience .crt{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)}
@@ -1070,12 +1070,11 @@ html[data-weather="sand"] .hand .card-btn .card{transition:filter .25s}
 .card .scar{position:absolute;pointer-events:none;z-index:2}
 .card .scar.sc-creased{top:0;right:0;width:24%;aspect-ratio:1;border-top-right-radius:inherit;
   background:linear-gradient(225deg,#0000 46%,#00000038 47%,#f2e9d2 52%,#d8cba9 100%);filter:drop-shadow(-1px 1px 1px #0005)}
-.card .scar.sc-ring{left:9%;top:50%;width:46%;aspect-ratio:1;border-radius:50%;border:2px solid #5a3213a8;
+.card .scar.sc-ring{left:1.5%;bottom:1.5%;width:27%;aspect-ratio:1;border-radius:50%;border:2px solid #5a3213a8;
   box-shadow:inset 0 0 3px #5a321360,0 0 2px #5a321340;opacity:.5;transform:rotate(-24deg);
   -webkit-mask:conic-gradient(#000 0 290deg,#0000 290deg);mask:conic-gradient(#000 0 290deg,#0000 290deg);mix-blend-mode:multiply}
 .card .scar.sc-scorched{inset:0;border-radius:inherit;mix-blend-mode:multiply;
-  background:radial-gradient(ellipse at 100% 58%,#3a1a0a99,#3a1a0a00 42%),radial-gradient(ellipse at 52% 100%,#3a1a0a88,#3a1a0a00 34%);
-  box-shadow:inset -3px 0 5px -2px #3a1a0a66,inset 0 -3px 5px -2px #3a1a0a55}
+  background:radial-gradient(ellipse 9% 15% at 100% 44%,#3a1a0a99,#3a1a0a00),radial-gradient(ellipse 18% 6% at 42% 100%,#3a1a0a88,#3a1a0a00)}
 
 /* ---- holo cards and rare / legendary perk rows: pointer-tracked sheen on desktop, a slow pulse on touch ---- */
 .card.ed-holo.foil-live .edfx{animation:none;background-position:var(--fx,50%) var(--fy,50%)}
@@ -1133,3 +1132,9 @@ body.stillfx .card.ed-holo .edfx,body.stillfx .prow.foil::after{animation:none}
 .lane.scan-ok,.lane.scan-bust{position:relative}
 .toast.now{z-index:10}
 @media (prefers-reduced-motion: reduce){.toast{transition:none}}
+
+/* ---- keep card centres and corner indexes clear: the scorch ring is an open ring, and Strip HUD text gets a dark pill ---- */
+.decal.scorch{-webkit-mask-image:radial-gradient(circle,transparent 0 34%,#000 58%);mask-image:radial-gradient(circle,transparent 0 34%,#000 58%)}
+html[data-venue="strip"] .lane .lhead .v{background:rgba(5,14,9,.66);padding:0 9px;border-radius:999px;box-shadow:0 0 0 1px #ffffff14}
+html[data-venue="strip"] .lane .lhead .tag{background:rgba(5,14,9,.66);padding:1px 7px;border-radius:999px}
+html[data-venue="strip"] .lane.scan-ok::before,html[data-venue="strip"] .lane.scan-bust::before{background:rgba(5,14,9,.82);box-shadow:0 0 0 1px currentColor}

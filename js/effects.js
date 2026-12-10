@@ -438,7 +438,7 @@ function jackShot(p,fx,delay){
     done(tr.animate([{opacity:.95,clipPath:'inset(0 100% 0 0)'},{opacity:.8,clipPath:'inset(0 0 0 0)',offset:.5},{opacity:0,clipPath:'inset(0 0 0 0)'}],{duration:110}),tr);
     // the card takes the hit: a ghost of it with the bullet hole stamped on, 90ms impact shake, then it fades as the tear plays
     const g=ghost(p.html,R,'shotcard'),hole=document.createElement('div');hole.className='decal hole';
-    Object.assign(hole.style,{left:'50%',top:'46%',width:'74%',aspectRatio:'1',transform:'translate(-50%,-50%)',backgroundImage:`url("${decalURL('bullet')}")`});g.appendChild(hole);
+    Object.assign(hole.style,{left:'82%',top:'19%',width:'36%',aspectRatio:'1',transform:'translate(-50%,-50%)',backgroundImage:`url("${decalURL('bullet')}")`});g.appendChild(hole);
     done(g.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate(4px,-3px) rotate(1.2deg)',offset:.2},{transform:'translate(-4px,2px) rotate(-1.2deg)',offset:.5},{transform:'translate(2px,-1px)',offset:.8},{transform:'translate(0,0)',opacity:1,offset:1}],{duration:90,easing:'linear'}),g);
     g.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:700,easing:'ease-in'}).onfinish=()=>g.remove();
     brassCasing(ex,ey,by==='p'?1:-1,T);
