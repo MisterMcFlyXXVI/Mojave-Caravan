@@ -180,7 +180,7 @@ CHARS.benny={name:'Benny',tag:'Chairmen boss · checkered suit',bio:'Ring-a-ding
 CHARS.vaultdweller={name:'Vault Dweller',tag:'Vault 13 · blue and gold',bio:'Born and raised underground. Sent out with a canteen and a deadline to save everyone they know.',locked:true,unlock:'Save Vault 13 on the Water Chip run.',
   traits:[['+','Tag Skills','At the start of every run, choose 1 of 3 perks for free.'],['+','Vault Rations','A free Saddlebag bundle at every trading post.'],['−','Fresh Out of the Vault','Starts every run with 5 fewer caps.']]};
 CHARS.harold={name:'Harold',tag:'Ghoul · has a tree named Bob',bio:'An old ghoul with a tree growing out of his head. He named it Bob. They get along.',locked:true,unlock:'On the Water Chip run, beat Set at Necropolis without losing a table.',
-  traits:[['+','Bob the Tree','Once per hand, regrow the last card the dealer knocked off your caravans.'],['+','Rad-Rich','Neon cards pay double.'],['+','Rooted','Ties go your way: when both caravans sell for the same total, yours wins.'],['−','Old Bones','Holds 4 cards instead of 5.']]};
+  traits:[['+','Bob the Tree','Once per hand, regrow the last card the dealer knocked off your caravans.'],['+','Rad-Rich','Neon cards pay double.'],['+','Rooted','At Boss tables, ties go your way: when both caravans sell for the same total, yours wins.'],['−','Old Bones','Holds 4 cards instead of 5.']]};
 const CHAR_ORDER=['vladmira','nuke','chevy','ronald','matt','snipsnip','threedog','benny','vaultdweller','harold','greg','jeanita'];
 const CHAR_BIO={
   vladmira:{stats:[10,3,7,9,2,4,5],quote:'You want to arm-wrestle for it? No? Then deal.',

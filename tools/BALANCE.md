@@ -11,18 +11,34 @@ node perk-power.js                       # perks, in isolation
 
 ## Skill levels and difficulty (no gear)
 
+Regular bot, 480 runs per cell, after the Endurance-8 Grit rule, interest cap 3 (Gold 2), early-stop rule gating and the
+character trade-off rework (earlier table: Copper 62%, Gold 34%):
+
 |         | Copper | Gold |
 |---------|-------:|-----:|
-| novice  |    41% |  17% |
-| regular |    62% |  34% |
-| expert  |    74% |  47% |
+| regular |    68% |  45% |
 
-With a full random loadout on Gold: regular 61%, expert 75%. (Silver sits between Copper and Gold.)
+The jump comes mostly from Grit: every character with Endurance 8+ now starts with 2 Grit. The other skill levels were not
+re-run. Re-measure them before treating the old novice/expert rows as current.
 
-## Characters (regular bot, Copper, 100 runs each)
+## Characters (regular bot, 40 runs each, about +-14 points per character)
 
-All twelve land between 50% and 70% (Vladmira, Snip Snip and Three Dog about 70%, Harold lowest at 50%, Greg 54%).
-Re-check this table after any change to stats, abilities or gear.
+| | Copper | Gold |
+|---|---:|---:|
+| Chevy | 83% | 68% |
+| Harold | 83% (79% in a second 160-run check after Rooted was limited to Boss tables) | 55% |
+| Snip Snip | 80% | 48% |
+| Jeanita | 75% | 55% |
+| Greg | 73% | 65% |
+| Vladmira | 70% | 38% |
+| Benny / Matt / Vault Dweller | 63-65% | 23-48% |
+| Three Dog | 60% | 48% |
+| Ronald, Nuke | 53% | 30% |
+
+Chevy and Harold (Endurance 8) are the new leaders, which is the Grit bonus, not their traits. Nuke and Ronald trail;
+Nuke's new drawback (sell ceiling 1 lower at Boss tables) is a real cost, so watch him next. The old winnings penalties
+(Nuke -20%, Chevy -10%, Jeanita -15%) are gone: Chevy can't disband, Jeanita holds 1 fewer card at Saloon and High
+Stakes tables, Harold's 4-card hand is offset by winning ties at Boss tables.
 
 ## Do perks matter?
 
@@ -45,6 +61,15 @@ Jackrabbit, Royal Courier, Steady Hands and Scrapper (now Trickster) became "pla
 The economy perks (Bloodhound, Honest Work, Heist, Ironclad, Showcase, Collector, High Roller, Bounty Hunter) did
 nothing, because caps are never scarce, so they became real power. Not simulated (they don't change a single hand):
 Guardian Angel, Prospector, Scavenger, Bounty Hunter, Cool Head.
+
+### Mid-run perk model (perk-power.js, 1,600 hands, about +-2.5 points)
+
+Scaling perks are now measured at a realistic mid-run state (Kingpin +3 ceiling, Momentum +1 hand, Collector +2, High Roller
+live on 1 hand in 3), not at their Turn-1 maximum (`--stack` shows the cap). Edges: Lead Lined +13, Honest Work +11,
+Jackrabbit +9, Hazmat +9, Royal Courier +8, Kingpin +8, Glass Cannon +8, Card Shark +8, Two-Tone +7, Steady Hands +7,
+Collector +6, Trickster +6, Wide Margin +6, Royal Blood +6, Momentum +5, Heist +5, Showcase +3, High Roller +2, Ironclad +2,
+Bloodhound +2. Changes: Steady Hands moved from rare to uncommon (its edge sat at uncommon level), High Roller's winnings
+bonus rose from 25% to 35% (its hand bonus only applies at Boss tables). Collector and Two-Tone kept as they are.
 
 ## Boss rules
 
@@ -81,3 +106,19 @@ with 2 extra. Late bosses are also savvier with their Kings.
 - Harold is at the bottom of the cast (50%).
 - Silver and Gold are still gentler than they could be for strong players with a full wardrobe (75% on Gold).
 - The Water Chip run isn't simulated yet.
+
+## Boss rules after the rework (480 runs each tier, lift in points per table)
+
+Home Kings is retired. Loaded Deck now gives the dealer 1 extra Jack, King and Joker. Iron House, Loaded Deck and Light
+Pockets are never dealt on stops 1-2, and Drought / Light Pockets / Iron House / Loaded Deck never share a table.
+Copper: Iron House -4.7, High Floor -3.2, No Backing Out -2.5, Stacked House -2.2, Heavy Hitter -1.8 hurt; Loaded Deck +4.1
+and No Jacks +2.9 read as helpful (the bot likes the extra face cards). Gold: Iron House -5.0, No Jokers -3.7, No Jacks -3.2
+hurt; Drought +3.3 helps. Loaded Deck's lift flips sign between tiers, so it stays softened rather than being cut further.
+
+## Trading post sinks and Beyond loops
+
+New caps sinks: Strip card (25, +15 per earlier strip, 30-card floor), Patch up (65, +1 Grit up to the run's maximum, once
+per visit), Restock (10 -> 20 -> 40 per stop). Beyond the Strip loops (every 4 stops): loop 1 shop prices +20%, loop 2 the
+dealer wins ties, loop 3 sell ceiling -1 for both sides, and dealer decks gain 8-10s plus Jacks and Kings. Loops and the
+new sinks are covered by `smoke.js` but have not been balance-simulated: the bot does not buy the new services.
+

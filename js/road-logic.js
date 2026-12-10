@@ -497,7 +497,7 @@ function runRules(s,t){
   if(gear('dynamite'))R.bigJoker.p=true;
   if(isChar('snipsnip'))R.spareParts.p=true;
   if(isChar('benny')){R.tieWin.p=true;R.hand.a+=1;}   // Double-Crosser: nobody trusts him, so every dealer holds an extra card
-  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);R.tieWin.p=true;}   // Old Bones, offset by Rooted (ties win)
+  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);if(t===2)R.tieWin.p=true;}   // Old Bones, offset by Rooted (ties win at Boss tables)
   const L=loopOf(s);
   if(L>=2&&!R.tieWin.p)R.tieWin.a=true;   // House Always Wins (a player tie-breaker still takes precedence in laneWinner)
   if(L>=3){R.range.p=[R.range.p[0],Math.max(R.range.p[0],R.range.p[1]-1)];R.range.a=[R.range.a[0],Math.max(R.range.a[0],R.range.a[1]-1)];}   // Lowered Ceiling
