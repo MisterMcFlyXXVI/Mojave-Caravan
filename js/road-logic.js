@@ -470,7 +470,7 @@ function runRules(s,t){
   if(gear('dynamite'))R.bigJoker.p=true;
   if(isChar('snipsnip'))R.spareParts.p=true;
   if(isChar('benny')){R.tieWin.p=true;R.hand.a+=1;}   // Double-Crosser: nobody trusts him, so every dealer holds an extra card
-  if(isChar('harold'))R.hand.p=Math.max(3,R.hand.p-1);  // Old Bones (his Endurance 8 now pays for it with a starting Grit)
+  if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);R.range.p=[R.range.p[0],R.range.p[1]+1];}  // Old Bones, offset by Bob's Shade
   if(isChar('chevy'))R.range.p=[R.range.p[0],R.range.p[1]-1];  // Built to Spec
   return R;
 }

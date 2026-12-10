@@ -2,7 +2,7 @@
 // WHATS_NEW with a new id and a few short lines. Players who haven't seen that id get the card; brand-new players don't.
 const WHATS_NEW=[
   {id:'2026-12-a',title:'Balance pass',lines:[
-    '<b>Endurance 8 or more</b> now gives a starting Grit.',
+    '<b>Harold</b>’s caravans sell up to 27 (Bob’s Shade), to make up for his small hand.',
     'Character drawbacks are real trade-offs now: <b>Nuke</b> pays 20% more at the trading post, <b>Chevy</b>’s caravans sell up to 25, and <b>Jeanita</b> carries 1 fewer chem. No more cuts to winnings.',
     'The harshest boss rules (Iron House, Loaded Deck, Light Pockets) never show up on the first two stops, and never two at once. Home Kings is retired.',
     '<b>High Roller</b> now works at High Stakes tables too, <b>Collector</b> counts from your second perk, and <b>Two-Tone</b> is now rare.',

@@ -11,17 +11,19 @@ node perk-power.js                       # perks, in isolation
 
 ## Latest measurements (audit pass, December 2026)
 
-Regular bot, no gear, 720 runs per road (60 per character, about +-6 points per character):
+Regular bot, no gear, 720 runs (60 per character, about +-6 points per character):
 
 | road | reached Vegas | avg caps left |
 |---|---:|---:|
-| Copper | 69% (was 62%) | 153 (was ~170) |
-| Gold | 45% (was 34%) | 66 |
+| Copper | 60% (was 62%) | 139 (was ~170) |
+| Gold | ~45% (measured with the Endurance 8 trial below; was 34%) | 66 |
 
-By character, Copper / Gold: Greg 85/57, Jeanita 83/53, Snip Snip 83/60, Three Dog 78/40, Harold 73/52, Ronald 72/42,
-Chevy 70/55, Benny 67/38, Vladmira 58/30, Matt 58/37, Nuke 50/48, Vault Dweller 50/30. **The five characters who start
-at Endurance 8 (Greg, Jeanita, Snip Snip, Harold, Chevy) now get a starting Grit and sit at the top**, which is the
-"a point of Grit is worth ~30 points" effect below. Chevy's and Jeanita's new drawbacks pull them back only partly.
+By character on Copper: Three Dog 78, Ronald 72, Benny 67, Jeanita 65, Vladmira 58, Matt 58, Chevy 58, Harold 57,
+Greg 57, Snip Snip 55, Nuke 50, Vault Dweller 50.
+
+**Tried and reverted: starting Grit at Endurance 8.** The five characters who start at 8 (Greg, Jeanita, Snip Snip,
+Harold, Chevy) jumped to 70-85% on Copper while everyone else stayed at 50-60%, the "a point of Grit is worth ~30 points"
+effect below. Grit stays at Endurance 10. Harold gets Bob's Shade (sells up to 27) to make up for his 4-card hand.
 
 Perks, `perk-power.js`, 1,200 hands each (+-3 points), scaling perks sampled across a whole run instead of at their
 mid-run peak:

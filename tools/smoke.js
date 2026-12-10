@@ -188,7 +188,7 @@ const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond 
   ok('gear adds to and takes from stats, clamped to 1-10', SP.gearAdds && SP.gearTakes && SP.floor);
   ok('Strength sets the chem pouch (Nuke and Snip Snip keep their own) and the sell ceiling at 9+', SP.chemsVlad === 5 && SP.ceilVlad === 27 && SP.chemsMatt === 3 && SP.ceilMatt === 26 && SP.chemsNuke === 5 && SP.chemsSnip === 0 && SP.chemsFawkes === 4, `${SP.chemsVlad}/${SP.ceilVlad}/${SP.chemsMatt}/${SP.chemsNuke}/${SP.chemsSnip}/${SP.chemsFawkes}`);
   ok('Perception changes bundle size, and 10 shows the dealer’s hand', SP.seeJeanita === 5 && SP.seeVlad === 2 && SP.seeMatt === 3 && SP.peekJeanita && !SP.peekMatt, `${SP.seeJeanita}/${SP.seeVlad}/${SP.seeMatt}`);
-  ok('Endurance 8+ adds a starting Grit (Harold and Chevy start there), 3 or less costs one, and Water Chip days shrink at 7+', SP.grit === '2,1,2,1|2|-1,1,1' && SP.wcHarold === 5 && SP.wcMatt === 6, `${SP.grit}`);
+  ok('Endurance 10 adds a starting Grit (reachable with gear), 3 or less costs one, and Water Chip days shrink at 7+', SP.grit === '1,1,1,1|2|-1,0,1' && SP.wcHarold === 5 && SP.wcMatt === 6, `${SP.grit}`);
   ok('Charisma moves trading post prices', SP.disc === '85,80,110,100', SP.disc);
   ok('Intelligence cheapens rerolls, keeps more bundle cards and halves bounties when very low', SP.rerollNuke === 2 && SP.rerollMatt === 3 && SP.keepNuke === 2 && SP.keepMatt === 1 && SP.bountyHalf, `${SP.rerollNuke}/${SP.keepNuke}`);
   ok('Agility changes the opening hand and frees a discard once per hand', SP.deal === '7,9,8' && SP.quickOn && SP.quickFree && SP.quickOnce, SP.deal);
