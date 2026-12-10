@@ -240,7 +240,7 @@ const charProgress=id=>id==='threedog'?[Math.min(3,new Set((meta.stripBy||[]).fi
 const charProgressHTML=id=>{const p=charProgress(id);return p?` <b class="num">${p[0]} / ${p[1]}</b>`:'';};
 const isChar=id=>meta&&meta.char===id;
 const chemMax=()=>chemCap(specialChar());
-const disc=n=>{let m=SPX.discount(sp('C'));if(runLive()){const r=meta.run;if(r.halfShop)m*=0.5;if(r.tier==='gold')m*=1.25;}return Math.max(1,Math.ceil(Math.round(n*m*1000)/1000));};   // rounded first: 100*1.1 is 110.00000000000001
+const disc=n=>{let m=SPX.discount(sp('C'));if(runLive()){const r=meta.run;if(r.halfShop)m*=0.5;if(r.tier==='gold')m*=1.25;if(typeof loopOf==='function'&&loopOf(r.stop)>=1)m*=1.2;}return Math.max(1,Math.ceil(Math.round(n*m*1000)/1000));};   // rounded first: 100*1.1 is 110.00000000000001
 const runLive=()=>!!(meta&&meta.run&&meta.run.phase!=='over');
 const winMult=()=>1;   // characters no longer scale winnings: their drawbacks are mechanical (see runRules)
 

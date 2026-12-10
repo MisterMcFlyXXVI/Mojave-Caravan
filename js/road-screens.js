@@ -5,9 +5,15 @@ function runHeaderHTML(){
   return `<div class="charstrip"><img src="${portrait(r.char)}" alt=""><div><small>${esc(tierLabel(r.tier,r.special==='waterchip'))} · ${esc(DECKS[deckIdx(r.deck)].name)}</small><b>${esc(CHARS[r.char].name)}</b>
       <span>${isWC()?`The Water Chip · ${r.days} days left · `:''}${inBeyond(r.stop)?`Beyond the Strip · mile ${mileOf(r.stop)}`:`Stop ${r.stop+1} of ${RUN_STOPS.length}`} · ${r.won} table${r.won===1?'':'s'} won · Grit ${gritPips(r)}${r.seed?(r.daily?' · Daily run':` · Seed ${esc(r.seed)}`):''}</span></div>${radioToggleHTML('strip')}</div>
     <div class="hubbar">${capsHTML(meta.caps)}<button class="pill num kitpill" data-kitopen="deck">Deck ${meta.deck.length}${modCount()?` · ${modCount()} upgraded`:''}</button><button class="pill num kitpill" data-kitopen="perks">Perks ${meta.perks.length}/${slots}</button><button class="pill num kitpill" data-kitopen="chems">Chems ${chemTotal()}/${chemMax()}</button></div>
+    ${loopHUD(r)}
     ${meta.perks.length?`<div class="rulesbar" style="justify-content:center">${meta.perks.map(p=>`<span class="rb perk-chip rar-${PERK_RARITY[p]}" title="${esc(PERKS[p].desc)}">${PERKS[p].name}</span>`).join('')}${r.vouchers.map(v=>`<span class="rb char-chip" title="${esc(VOUCHERS[v].desc)}">${VOUCHERS[v].name}</span>`).join('')}</div>`:''}`;
 }
 let runArmed=false, runPre=false;
+// Beyond-the-Strip loop modifiers, shown in the Road header and on the pre-table sheet.
+function loopHUD(r){
+  const L=loopOf(r.stop);if(!L)return '';
+  return `<div class="rulesbar loopbar" style="justify-content:center"><span class="rb loop-chip">Loop ${L}</span>${loopMods(L).map(m=>`<span class="rb house-chip" title="${esc(m.text)}">${esc(m.name)}</span>`).join('')}</div>`;
+}
 function bossPickHTML(){
   const r=run();if(!r||!r.bossPick||!r.bossPick.length)return '';
   const full=meta.perks.length>=perkSlots();
@@ -64,6 +70,7 @@ function runPreHandHTML(){
       <dt>Reward</dt><dd>+${Math.round(tableReward(s,t)*rollerMult()*winMult())} caps, plus interest (1 per 5 caps you hold, up to ${interestCap()})</dd>
       ${wagerRowHTML(r,s,t)}
       <dt>Sell range</dt><dd>${rangeTxt(R.range.p)===rangeTxt(R.range.a)?rangeTxt(R.range.p):`You ${rangeTxt(R.range.p)} · dealer ${rangeTxt(R.range.a)}`}</dd>
+      ${loopOf(s)?`<dt>Loop ${loopOf(s)}</dt><dd>${loopMods(loopOf(s)).map(m=>`<b>${esc(m.name)}:</b> ${esc(m.text)}`).join('<br>')}<br><span class="note">Dealer decks are stronger: more 8s–10s, Jacks and Kings.</span></dd>`:''}
       ${archetypeOf(ids)?`<dt>House</dt><dd><b class="archetype-name">${esc(archetypeOf(ids))}</b></dd>`:''}
       <dt>Rules</dt><dd>${rulesWithSwapHTML(r,s,t,ids)}</dd>
       ${escalationFor(s,t).length?`<dt>Late game</dt><dd>${escalationFor(s,t).map(e=>esc(e.text)).join('<br>')}</dd>`:''}
@@ -284,7 +291,12 @@ function renderRunShop(){
       <h3 class="sub">Chems${isChar('snipsnip')?' <span class="note">· Snip Snip can’t use chems</span>':''}</h3>
       <div class="plist">${of.chems.map((id,i)=>`<div class="prow"><div><b>${CHEMS[id].name}${meta.chems[id]?` ×${meta.chems[id]}`:''}</b><span>${esc(CHEMS[id].desc)}</span></div>${buyBtn('chem'+i,chemRunPrice(id),chemTotal()>=chemMax())}</div>`).join('')}</div>
       ${of.voucher?`<h3 class="sub">Voucher <span class="note">· one per stop, lasts the whole run</span></h3><div class="prow"><div><b>${VOUCHERS[of.voucher].name}</b><span>${esc(VOUCHERS[of.voucher].desc)}</span></div>${buyBtn('voucher',VOUCHER_PRICE(of.voucher))}</div>`:''}
-      <div class="hubbtns"><button class="btn" data-rreroll ${r.sponsor||r.freeRerolls||meta.caps>=rerollCost()?'':'disabled'}>Reroll shop (${r.sponsor?'free, sponsored':r.freeRerolls?'free':capN(rerollCost())})</button></div>`
+      <h3 class="sub">Services</h3>
+      <div class="plist">
+        <div class="prow"><div><b>Strip card</b><span>Permanently remove 1 card from your deck. ${capN(stripCost())} now, +15 for every card already stripped this run. Your deck can’t go below ${MIN_DECK}.</span></div><button class="btn${meta.caps>=stripCost()&&burnRoom()?' hot':''}" data-rstrip ${meta.caps>=stripCost()&&burnRoom()?'':'disabled'}>${burnRoom()?capN(stripCost()):'Deck at minimum'}</button></div>
+        <div class="prow"><div><b>Patch up</b><span>Restore 1 Grit, up to the most you’ve held this run. Once per visit. ${gritCap(r)>0?`Grit ${r.grit||0}/${gritCap(r)}.`:''}</span></div><button class="btn${canPatch(r)&&meta.caps>=PATCH_COST?' hot':''}" data-rpatch ${canPatch(r)&&meta.caps>=PATCH_COST?'':'disabled'}>${r.patchUsed?'Patched':(r.grit||0)>=gritCap(r)?'Grit full':capN(PATCH_COST)}</button></div>
+        <div class="prow"><div><b>Restock</b><span>Refresh everything in the shop. Costs double each time at the same stop (${capN(restockBase())} → ${capN(restockBase()*2)} → ${capN(restockBase()*4)}), then resets at the next stop.</span></div><button class="btn" data-rreroll ${r.sponsor||r.freeRerolls||meta.caps>=rerollCost()?'':'disabled'}>${r.sponsor?'Free, sponsored':r.freeRerolls?'Free':capN(rerollCost())}</button></div>
+      </div>`
     :runShopTab==='deck'?`
       <p class="note">${deckSummary(meta.deck)} ${modCount()?`${modCount()} upgraded.`:''} To remove cards, use the Burn pile in the shop.</p>
       <div class="deckgrid">${deck.map(c=>`<div class="card-btn" aria-label="${cardName(c)}${c.mod?' '+MODS[c.mod].name:''}${c.ed?' '+EDITIONS[c.ed].name:''}">${cardHTML(c)}</div>`).join('')}</div>`
@@ -306,7 +318,7 @@ function pickerHTML(){
 }
 function pickerDone(){
   const r=run(),pk=r.picker;if(!pk)return;
-  if(pk.kind==='burn'){const set=new Set(pk.sel.slice(0,burnRoom()));meta.deck=meta.deck.filter((c,i)=>!set.has(i));let paid=0;if(runV('haggle')&&set.size){paid=2*set.size;meta.caps+=paid;if(typeof sfx==='function')sfx('clink');if(typeof toast==='function')toast({name:'Haggler',desc:`You burned ${set.size} card${set.size===1?'':'s'} and pocketed ${paid} caps.`});}if(r.phase==='event')r.eventResult=`You burned ${set.size} card${set.size===1?'':'s'}${paid?` and pocketed ${paid} caps`:''}.`;}
+  if(pk.kind==='burn'){const set=new Set(pk.sel.slice(0,burnRoom()));if(pk.strip&&set.size&&meta.caps>=pk.strip){meta.caps-=pk.strip;r.stripN=(r.stripN||0)+1;}else if(pk.strip)set.clear();meta.deck=meta.deck.filter((c,i)=>!set.has(i));let paid=0;if(runV('haggle')&&set.size){paid=2*set.size;meta.caps+=paid;if(typeof sfx==='function')sfx('clink');if(typeof toast==='function')toast({name:'Haggler',desc:`You burned ${set.size} card${set.size===1?'':'s'} and pocketed ${paid} caps.`});}if(r.phase==='event')r.eventResult=`You burned ${set.size} card${set.size===1?'':'s'}${paid?` and pocketed ${paid} caps`:''}.`;}
   else for(const i of pk.sel.slice(0,pk.keep))runAddCard(pk.options[i]);
   r.picker=null;if(r.phase==='shop')nextFreeBundle();if(modCount()>=5)unlock('tinker');save();
 }
@@ -382,7 +394,7 @@ function handleRunClick(d){
   if('rundaily' in d){if(runLive())return true;const old=meta.newRun;meta.newRun={deck:'plain',tier:'copper',token:null,special:null,daily:true};startRun();meta.newRun=old||{deck:'plain',tier:'copper',token:null};runPre=false;runArmed=false;render();window.scrollTo(0,0);return true;}
   if('runstart' in d){if(!meta.char){screen='pickchar';render();return true;}startRun();runPre=false;runArmed=false;render();window.scrollTo(0,0);return true;}
   if('runstoryok' in d){r.story.shift();save();render();return true;}
-  if('runbeyond' in d){if(r&&r.result==='won'&&!r.endless){r.endless=true;r.phase='event';r.result=null;r.stop=RUN_STOPS.length;r.table=0;ensureStop(r.stop);r.event=pickEvent();r.eventResult=null;r.story=[{title:'Beyond the Strip',text:BEYOND_INTRO}];save();}render();window.scrollTo(0,0);return true;}
+  if('runbeyond' in d){if(r&&r.result==='won'&&!r.endless){r.endless=true;r.phase='event';r.result=null;r.stop=RUN_STOPS.length;syncLoop(r);r.table=0;ensureStop(r.stop);r.event=pickEvent();r.eventResult=null;r.story=[{title:'Beyond the Strip',text:BEYOND_INTRO}];save();}render();window.scrollTo(0,0);return true;}
   if('runnew' in d){if(meta.run&&meta.run.daily&&meta.run.prevChar!==undefined)meta.char=meta.run.prevChar;meta.run=null;save();render();window.scrollTo(0,0);return true;}
   if('runabandon' in d){if(runArmed){runArmed=false;runLost(true);save();}else runArmed=true;render();return true;}
   if('runplay' in d){runPre=true;render();return true;}
@@ -404,6 +416,8 @@ function handleRunClick(d){
   if('revealok' in d){closeReveal();return true;}
   if('rtab' in d){runShopTab=d.rtab;armedSell=null;render();return true;}
   if('rbuy' in d){const k=d.rbuy,el=k.startsWith('card')?document.querySelector(`[data-rbuy="${k}"]`)?.closest('.offer')?.querySelector('.card'):null,before=meta.deck.length;runShopBuy(k);if(el&&meta.deck.length>before)flyToDeck([el]);render();return true;}
+  if('rstrip' in d){const c=stripCost();if(r&&r.phase==='shop'&&!r.picker&&meta.caps>=c&&burnRoom()){openBurn(1,'Strip a card','Pick 1 card to remove for good. You pay '+c+' caps only when you confirm.');r.picker.strip=c;save();render();}return true;}
+  if('rpatch' in d){if(r&&r.phase==='shop'&&canPatch(r)&&meta.caps>=PATCH_COST){meta.caps-=PATCH_COST;r.grit=(r.grit||0)+1;r.patchUsed=true;if(typeof sfx==='function')sfx('clink');save();render();}return true;}
   if('rreroll' in d){if(r.sponsor){r.sponsor=0;}else if(r.freeRerolls){r.freeRerolls--;}else{const c=rerollCost();if(meta.caps<c)return true;meta.caps-=c;r.rerolls=(r.rerolls||0)+1;}rerollShop();save();render();return true;}
   if('cratepick' in d){takeCrate(+d.cratepick);render();return true;}
   if('crateskip' in d){r.crate=null;save();render();return true;}

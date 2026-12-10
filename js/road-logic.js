@@ -42,6 +42,15 @@ const inBeyond=s=>s>=RUN_STOPS.length;
 const placeOf=s=>isWC()?(WC_ROUTE[Math.max(0,Math.min(s,WC_ROUTE.length-1))].place):inBeyond(s)?BEYOND[(s-RUN_STOPS.length)%BEYOND.length].place:ROAD[RUN_STOPS[s]].place;
 const riOf=s=>RUN_STOPS[Math.min(s,RUN_STOPS.length-1)];
 const mileOf=s=>s-RUN_STOPS.length+1;
+// Endless scaling: every BEYOND_LOOP stops past the Strip is one completed loop, and each completed loop switches on a lasting modifier.
+const BEYOND_LOOP=4;
+const loopOf=s=>inBeyond(s)?Math.floor((s-RUN_STOPS.length)/BEYOND_LOOP):0;
+const LOOP_MODS=[null,
+  {name:'Price Gouging',text:'Shop prices +20%.'},
+  {name:'House Always Wins',text:'The dealer wins ties (unless you have a tie-breaker of your own).'},
+  {name:'Lowered Ceiling',text:'Both sides’ sell ceiling is 1 lower.'}];
+const loopMods=L=>LOOP_MODS.slice(1,Math.min(L,3)+1);
+function syncLoop(r){r.loop=loopOf(r.stop);return r.loop;}   // run state: how many Beyond loops are complete
 // ---------- Road story ----------
 const PROLOGUE={
   vladmira:'Vladmira laces her boots, shoulders a pack heavier than most people, and squints at the road east. “Six stops to the Strip. I have walked farther for worse reasons.”',
@@ -241,7 +250,7 @@ const VOUCHERS={
   pouch:{name:'Chem Set',desc:'Every chem you use has a 1 in 3 chance not to be used up.'},
   pockets:{name:'Deep Pockets',desc:'Keep 1 extra card from every bundle.'},
   haggle:{name:'Haggler',desc:'Tossing cards in the fire is free, and pays 2 caps per card.'},
-  dice:{name:'Lucky Dice',desc:'Rerolls start at 1 cap.'},
+  dice:{name:'Lucky Dice',desc:'Restocks start at 5 caps instead of 10.'},
   rack:{name:'Gun Rack',desc:'The trading post offers 3 perks instead of 2.'},
   tin:{name:'Savings Tin',desc:'Interest pays out on tables you lose, too.'},
 };
@@ -489,11 +498,21 @@ function runRules(s,t){
   if(isChar('snipsnip'))R.spareParts.p=true;
   if(isChar('benny')){R.tieWin.p=true;R.hand.a+=1;}   // Double-Crosser: nobody trusts him, so every dealer holds an extra card
   if(isChar('harold')){R.hand.p=Math.max(3,R.hand.p-1);R.tieWin.p=true;}   // Old Bones, offset by Rooted (ties win)
+  const L=loopOf(s);
+  if(L>=2&&!R.tieWin.p)R.tieWin.a=true;   // House Always Wins (a player tie-breaker still takes precedence in laneWinner)
+  if(L>=3){R.range.p=[R.range.p[0],Math.max(R.range.p[0],R.range.p[1]-1)];R.range.a=[R.range.a[0],Math.max(R.range.a[0],R.range.a[1]-1)];}   // Lowered Ceiling
   return R;
 }
 function runNoise(s,t){
   const base=inBeyond(s)?Math.max(1.2,5-(s-RUN_STOPS.length)*0.5):[44,33,23,15,9,6,4][s], adj=inBeyond(s)?[2,1,0][t]:[14,6,0][t], tm=[1,0.72,0.5][tierIdx(run().tier)];
   return Math.max(0.5,(base+adj)*tm);
+}
+// Each completed loop upgrades the dealer's DECK (not its hand size): four more 2-4s become 8-10s, plus an extra Jack and King.
+function beyondDeck(spec,s){
+  const L=loopOf(s);if(!L)return spec;
+  let n=4*L;const up=['8','9','10'];
+  for(const c of spec){if(n<=0)break;if(['2','3','4'].includes(c.rank)){c.rank=up[n%3];n--;}}
+  return addFaces(spec,{J:L,K:L});
 }
 function runDealerExtra(s,t){
   if(inBeyond(s)){const k=Math.floor((s-RUN_STOPS.length)/2);return {J:3+k,Q:3,K:4+k,JK:t===2?2:1};}
@@ -649,7 +668,15 @@ function openBundle0(b,free){const keep=BUNDLES[b.id].keep+(runV('pockets')?1:0)
 function openBurn(max,title,note){run().picker={kind:'burn',title,note,keep:max,sel:[]};}
 const burnRoom=()=>Math.max(0,meta.deck.length-MIN_DECK);
 const CRATES={perk:{name:'Perk crate',desc:'Pick 1 of 3 perks.',price:20},chem:{name:'Chem crate',desc:'Pick 1 of 3 chems.',price:5}};
-function rerollCost(){const r=run();return Math.max(1,(runV('dice')?1:3)*(r.deck==='rust'?2:1)-SPX.reroll(sp('I')))+(r.rerolls||0);}
+// Trading post services. Restock: 10 caps, doubling each time at the same stop (10 -> 20 -> 40), back to 10 at the next stop.
+const restockBase=()=>{const r=run();return Math.max(1,(runV('dice')?5:10)*(r.deck==='rust'?2:1)-SPX.reroll(sp('I')));};
+function rerollCost(){const r=run();return restockBase()*Math.pow(2,r.rerollStop===r.stop?(r.rerolls||0):0);}
+// Strip card: 25 caps, +15 for every card already stripped this run.
+const stripCost=()=>25+15*(run().stripN||0);
+// Patch up: 65 caps, once per visit, restores 1 Grit up to the most Grit this run has had.
+const PATCH_COST=65;
+const gritCap=r=>Math.max(r.gritMax||0,r.grit||0);
+const canPatch=r=>!r.patchUsed&&(r.grit||0)<gritCap(r);
 // Free bundles stack: every source adds one to the queue, and the trading post opens them one after another.
 function nextFreeBundle(){
   const r=run();
@@ -665,7 +692,7 @@ function openShop0(){
   {const inDeck=new Set(meta.deck.filter(c=>c.legend).map(c=>c.legend)),pool=(meta.legends||[]).filter(id=>LEGENDS[id]&&!inDeck.has(id));
    const wpool=pool.flatMap(id=>LEGENDS[id].rar==='legendary'?[id]:[id,id,id]);
    r.offers.legend=pool.length&&Math.random()<0.25?pick(wpool):null;}
-  r.rerolls=0;r.crate=null;r.workbench=null;r.picker=null;r.sponsor=isChar('ronald')?1:0;r.vouchUsed=false;r.katjaUsed=false;
+  if(r.rerollStop!==r.stop){r.rerolls=0;r.rerollStop=r.stop;}r.patchUsed=false;r.crate=null;r.workbench=null;r.picker=null;r.sponsor=isChar('ronald')?1:0;r.vouchUsed=false;r.katjaUsed=false;
   if(isChar('vaultdweller'))(r.freeBundles=r.freeBundles||[]).push('saddlebag');
   nextFreeBundle();
 }
@@ -695,7 +722,7 @@ function startRunTable(){
   const s=r.stop,t=r.table,ri=riOf(s);ensureStop(s);
   const R=runRules(s,t);
   const dealer=t===2?bossDealer(s):r.dealers[s][t];
-  G=withSeed('match:'+s+':'+t+':'+(r.hands||0),()=>newMatch(meta.deck,addFaces(baseNumbers(),(()=>{const ex={...runDealerExtra(s,t)};if(R.dealerBonus)for(const [k,v] of Object.entries(R.dealerBonus))ex[k]=(ex[k]||0)+v;return ex;})()),ri,R));
+  G=withSeed('match:'+s+':'+t+':'+(r.hands||0),()=>newMatch(meta.deck,beyondDeck(addFaces(baseNumbers(),(()=>{const ex={...runDealerExtra(s,t)};if(R.dealerBonus)for(const [k,v] of Object.entries(R.dealerBonus))ex[k]=(ex[k]||0)+v;return ex;})()),s),ri,R));
   G.mode='road';G.run=true;G.runStop=s;G.runTable=t;G.dealer={...dealer,place:placeOf(s)};G.ruleIds=tableRuleIds(s,t);G.noise=runNoise(s,t);
   G.perks=[...meta.perks];G.char=r.char;G.turretUsed=false;G.hugUsed=false;G.hugPending=false;if(SPX.peek(sp('P')))G.peek=true;G.quick=SPX.quick(sp('A'));G.quickUsed=false;
   G.repairUsed=false;G.requestUsed=false;G.booneUsed=false;G.ede=gear('ede');G.zapUsed=false;
@@ -809,7 +836,7 @@ function runFinish(winner,ov){
         meta.charFlags=meta.charFlags||{};if(!r.usedChem)meta.charFlags.noChem=1;if(r.tier!=='copper')meta.charFlags.silver=1;
         for(const id of CHAR_ORDER)if(!had.includes(id)&&charUnlocked(id)){ov.newChar=id;(ov.newChars=ov.newChars||[]).push(id);}
         runWon(ov);
-      }else{r.stop++;r.table=0;r.phase='event';{const bp=rollBossPerks();r.bossPick=bp.length?bp:null;r.bossCaps=bossPerkCaps(s);if(bp.length)extras.push('Boss reward: pick a free perk');}if(gear('cargo')){meta.caps+=3;extras.push('3 from Cargo Pants');}r.event=pickEvent();if(r.stop===RUN_STOPS.length-1&&!isWC())unlock('road_strip');if(r.endless){meta.endlessBest=meta.endlessBest||{};meta.endlessBest[r.tier]=Math.max(meta.endlessBest[r.tier]||0,mileOf(r.stop)-1);if(mileOf(r.stop)-1>=5)unlock('beyond5');if(mileOf(r.stop)-1>=10)unlock('beyond10');if(mileOf(r.stop)-1>=20)unlock('beyond20');}}
+      }else{r.stop++;syncLoop(r);r.table=0;r.phase='event';{const bp=rollBossPerks();r.bossPick=bp.length?bp:null;r.bossCaps=bossPerkCaps(s);if(bp.length)extras.push('Boss reward: pick a free perk');}if(gear('cargo')){meta.caps+=3;extras.push('3 from Cargo Pants');}r.event=pickEvent();if(r.stop===RUN_STOPS.length-1&&!isWC())unlock('road_strip');if(r.endless){meta.endlessBest=meta.endlessBest||{};meta.endlessBest[r.tier]=Math.max(meta.endlessBest[r.tier]||0,mileOf(r.stop)-1);if(mileOf(r.stop)-1>=5)unlock('beyond5');if(mileOf(r.stop)-1>=10)unlock('beyond10');if(mileOf(r.stop)-1>=20)unlock('beyond20');}}
     }else{r.table++;r.phase='shop';openShop();}
   }else{
     r.losses=(r.losses||0)+1;

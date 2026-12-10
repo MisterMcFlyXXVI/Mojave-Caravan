@@ -99,7 +99,19 @@ const Rp = E.baseRules(); Rp.tieWin.p = true;
 const Ra = E.baseRules(); Ra.tieWin.a = true;
 const Rb = E.baseRules(); Rb.tieWin.p = true; Rb.tieWin.a = true;
 ok('ties go to whoever has the tie rule (Benny, House Edge)', E.laneWinner(24, 24, Rp) === 'p' && E.laneWinner(24, 24, Ra) === 'a');
-ok('if both sides have it, ties stay unsettled', E.laneWinner(24, 24, Rb) === null);
+ok('House Edge + Benny both holding the tie rule: the player wins the tie (no deadlock)', E.laneWinner(24, 24, Rb) === 'p');
+ok('a tie-break never changes a non-tied lane', E.laneWinner(25, 24, Rb) === 'p' && E.laneWinner(24, 25, Rb) === 'a');
+{ // Holo cards widen their own owner's sell range, for the dealer too
+  const holo = (r, s) => { const e = ent(r, s); e.card.ed = 'holo'; return e; };
+  const gp = board([[ent('9', 'S'), ent('9', 'H'), ent('8', 'C')], [], []], [], E.baseRules());   // player 26 (no Holo)
+  const ga = board([[], [], []], [], E.baseRules()); ga.a.cv = [[holo('9', 'S'), ent('9', 'H'), ent('8', 'C')], [], []];   // dealer 26 + Holo
+  ga.p.cv = [[ent('9', 'D'), ent('9', 'C'), ent('7', 'H')], [], []];                                      // player 25
+  ok('the dealer\'s Holo card makes 27 a legal dealer total', E.laneRange(ga, 'a', 0)[1] === 27 && E.laneRange(ga, 'p', 0)[1] === 26);
+  ok('lanesResult uses each side\'s own Holo range', E.lanesResult(ga)[0] === 'a');
+}
+// newMatch runs without data.js globals
+ok('newMatch works standalone (no withPacks/LOOKS)', (() => { const g = E.newMatch(E.baseNumbers(), E.baseNumbers(), 0); return g.p.hand.length === 8 && g.a.hand.length === 8; })());
+ok('newMatch accepts withPacks/dealerPacks through cfg', (() => { let used = 0; const g = E.newMatch(E.baseNumbers(), E.baseNumbers(), 3, null, { withPacks: (spec) => { used++; return spec; }, dealerPacks: () => [null] }); return used === 1 && g.a.hand.length === 8; })());
 
 // ---- no dead ends ----
 function game(rules, P1, P2, noise) {
