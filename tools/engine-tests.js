@@ -100,6 +100,21 @@ const Ra = E.baseRules(); Ra.tieWin.a = true;
 const Rb = E.baseRules(); Rb.tieWin.p = true; Rb.tieWin.a = true;
 ok('ties go to whoever has the tie rule (Benny, House Edge)', E.laneWinner(24, 24, Rp) === 'p' && E.laneWinner(24, 24, Ra) === 'a');
 ok('if both sides have it, ties stay unsettled', E.laneWinner(24, 24, Rb) === null);
+ok('both tie rules cancel out, so the lane settles as soon as the tie is broken (no deadlock)', E.laneWinner(25, 24, Rb) === 'p' && E.laneWinner(23, 26, Rb) === 'a');
+{ // Holo raises the ceiling for whoever owns the caravan, dealer included
+  const g = E.newMatch(E.baseNumbers(), E.baseNumbers(), 0, E.baseRules());
+  const h = E.mk('10', 'S'); h.ed = 'holo';
+  g.a.cv = [[{ card: h, faces: [] }, { card: E.mk('9', 'S'), faces: [] }, { card: E.mk('8', 'S'), faces: [] }], [], []];   // dealer at 27
+  g.p.cv = [[{ card: E.mk('10', 'H'), faces: [] }, { card: E.mk('9', 'H'), faces: [] }, { card: E.mk('3', 'H'), faces: [] }], [], []];   // player at 22
+  ok('a dealer Holo card lets the dealer sell at 27, same as yours would', E.lanesResult(g)[0] === 'a');
+}
+{ // the engine builds a match on its own in Node, with no game data loaded
+  let g = null, err = '';
+  try { g = E.newMatch(E.baseNumbers(), E.addFaces(E.baseNumbers(), { K: 2 }), 3, E.baseRules()); } catch (e) { err = e.message; }
+  ok('newMatch works in Node without the browser data (dealer packs are optional)', g && g.p.hand.length === 8 && g.a.hand.length === 8 && g.a.deck.length === 42 - 8, err);
+  const tagged = E.newMatch(E.baseNumbers(), E.baseNumbers(), 0, E.baseRules(), { dealerPacks: (spec) => spec.map((c) => ({ ...c, pack: 'test' })) });
+  ok('newMatch takes an injected dealer-pack function', tagged.a.deck.every((c) => c.pack === 'test'));
+}
 
 // ---- no dead ends ----
 function game(rules, P1, P2, noise) {

@@ -10,7 +10,8 @@ serves it as is; `vercel.json` only proxies the Firebase sign-in).
 index.html        markup, then the scripts below in order
 style.css         all styles
 js/               classic scripts that share one global scope, loaded in this order:
-  engine.js         rules engine and dealer AI (pure: also loads under Node)
+  engine.js         rules engine and dealer AI (pure: also loads under Node). newMatch() takes an optional
+                    opts.dealerPacks(spec, oppIndex) for dealer card backs; without it, Node uses the spec as-is
   data.js           houses, dealers, decks, cosmetics, perks, chems, characters
   special.js        SPECIAL stats: base values, gear modifiers, what each stat does (SPX), on-screen text
   tutorial.js       guided lessons
@@ -42,7 +43,7 @@ node engine-tests.js            # rules + dealer AI, no browser (add --quick for
 node smoke.js                   # drives the real page: seeds, daily, wagers, signatures, events, codex, clicks
 node simulate-runs.js --runs 480 --workers 4 --out a.json       # bot plays whole runs, prints a balance report
 node simulate-runs.js --compare a.json b.json                   # before/after boss win rates
-node perk-power.js                             # how much each perk helps, in plain AI-vs-AI hands (no browser)
+node perk-power.js                             # how much each perk helps, in plain AI-vs-AI hands built with newMatch (no browser)
 ```
 
 The simulation bot uses the real game code with rendering and timers stubbed (about a second per run). It has skill
