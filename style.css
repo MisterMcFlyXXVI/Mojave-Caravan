@@ -936,8 +936,8 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
 .sp.tpicon{width:64px;height:56px}
 /* Grit as shotgun shells: spent ones lie dimmed on their side */
 .gritpips{display:inline-flex;align-items:flex-end;gap:3px;vertical-align:-.28em;min-height:1.2em}
-.pip{display:inline-block;width:.55em;height:1em;border-radius:.2em .2em .1em .1em;background:linear-gradient(#b13a2e 0 58%,#c9a25a 58%)}
-.pip.off{opacity:.3;filter:grayscale(.85);transform:rotate(-62deg) translate(-.05em,.1em)}
+.gritpips .pip{display:inline-block;width:.55em;height:1em;border-radius:.2em .2em .1em .1em;background:linear-gradient(#b13a2e 0 58%,#c9a25a 58%)}
+.gritpips .pip.off{opacity:.3;filter:grayscale(.85);transform:rotate(-62deg) translate(-.05em,.1em)}
 
 /* radio: sound-effects switch */
 .cornerrow{display:flex;justify-content:flex-end;margin:-4px 0 6px}
