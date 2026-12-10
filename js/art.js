@@ -690,4 +690,28 @@ function drawSky(){
 }
 window.addEventListener('resize',()=>{if(screen!=='match')drawSky();});
 
-
+// ---------- 3D prop sprites: assets/props/*.png (Blender renders, source in tools/blender/build_props.py) ----------
+// Every sprite is optional. One is only switched on (html.has-sp-<id> + the --sp-<id> CSS variable) after its PNG has
+// really loaded, so a missing/blocked file leaves each spot on its CSS or text stand-in and nothing breaks.
+const SPRITES={caps:'caps_stack',radio:'tabletop_radio',shells:'shotgun_shells',nuke:'mini_nuke'};
+const spriteUrl=id=>`assets/props/${SPRITES[id]}.png`;
+(function loadSprites(){
+  const h=document.documentElement;
+  for(const id of Object.keys(SPRITES)){
+    const im=new Image();
+    im.onload=()=>{h.style.setProperty('--sp-'+id,`url("${spriteUrl(id)}")`);h.classList.add('has-sp-'+id);};
+    im.src=spriteUrl(id);
+  }
+})();
+const spr=(id,cls)=>`<i class="sp sp-${id}${cls?' '+cls:''}" aria-hidden="true"></i>`;
+// Grit as shotgun shells: live ones bright, spent ones dimmed. gritMax remembers the most Grit this run has had.
+function gritPips(r){
+  const now=Math.max(0,r.grit||0);if((r.gritMax||0)<now)r.gritMax=now;
+  const max=Math.min(6,Math.max(r.gritMax||0,now));if(!max)return 'none';
+  return `<span class="gritpips" role="img" aria-label="Grit ${now} of ${max}">${Array.from({length:max},(_,i)=>`<i class="pip ${i<now?'on':'off'}"></i>`).join('')}</span>`;
+}
+// The tabletop radio is the sound-effects switch (same data-opt the Options screen uses).
+function radioToggleHTML(cls){
+  const on=!!(meta&&meta.opt&&meta.opt.sound);
+  return `<button class="radiobtn ${on?'on':'off'}${cls?' '+cls:''}" data-opt="sound:${!on}" aria-pressed="${on}" aria-label="Sound effects ${on?'on':'off'}. Tap to turn them ${on?'off':'on'}.">${spr('radio')}<span class="radio-txt">♪ Sound ${on?'on':'off'}</span></button>`;
+}

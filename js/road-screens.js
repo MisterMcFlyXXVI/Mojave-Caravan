@@ -3,7 +3,7 @@ const ruleChip=id=>`<span class="rb house-chip" title="${esc(BOSS_RULES[id].desc
 function runHeaderHTML(){
   const r=run(),slots=perkSlots();
   return `<div class="charstrip"><img src="${portrait(r.char)}" alt=""><div><small>${esc(tierLabel(r.tier,r.special==='waterchip'))} · ${esc(DECKS[deckIdx(r.deck)].name)}</small><b>${esc(CHARS[r.char].name)}</b>
-      <span>${isWC()?`The Water Chip · ${r.days} days left · `:''}${inBeyond(r.stop)?`Beyond the Strip · mile ${mileOf(r.stop)}`:`Stop ${r.stop+1} of ${RUN_STOPS.length}`} · ${r.won} table${r.won===1?'':'s'} won · Grit ${'●'.repeat(r.grit||0)||'none'}${r.seed?(r.daily?' · Daily run':` · Seed ${esc(r.seed)}`):''}</span></div></div>
+      <span>${isWC()?`The Water Chip · ${r.days} days left · `:''}${inBeyond(r.stop)?`Beyond the Strip · mile ${mileOf(r.stop)}`:`Stop ${r.stop+1} of ${RUN_STOPS.length}`} · ${r.won} table${r.won===1?'':'s'} won · Grit ${gritPips(r)}${r.seed?(r.daily?' · Daily run':` · Seed ${esc(r.seed)}`):''}</span></div>${radioToggleHTML('strip')}</div>
     <div class="hubbar">${capsHTML(meta.caps)}<button class="pill num kitpill" data-kitopen="deck">Deck ${meta.deck.length}${modCount()?` · ${modCount()} upgraded`:''}</button><button class="pill num kitpill" data-kitopen="perks">Perks ${meta.perks.length}/${slots}</button><button class="pill num kitpill" data-kitopen="chems">Chems ${chemTotal()}/${chemMax()}</button></div>
     ${meta.perks.length?`<div class="rulesbar" style="justify-content:center">${meta.perks.map(p=>`<span class="rb perk-chip rar-${PERK_RARITY[p]}" title="${esc(PERKS[p].desc)}">${PERKS[p].name}</span>`).join('')}${r.vouchers.map(v=>`<span class="rb char-chip" title="${esc(VOUCHERS[v].desc)}">${VOUCHERS[v].name}</span>`).join('')}</div>`:''}`;
 }
@@ -28,7 +28,7 @@ function renderRunMap(){
       const d=t===2?boss:r.dealers[s][t], ids=tableRuleIds(s,t).filter((x,i,a)=>a.indexOf(x)===i);
       const tag=t<2?TAGS[r.skipTags[s][t]]:null;
       return `<div class="rtable ${st}${t===2?' boss':''}">
-        <div class="rt-head">${t===2?bossPic(d,'rivalimg'):''}<div><small>${TABLE_KIND[t]}${isWC()?` · ${wcCost(t)} days`:''}</small><b>${esc(d.name)}</b><span>${esc(d.blurb)}</span></div></div>
+        <div class="rt-head">${t===2?bossPic(d,'rivalimg'):''}<div><small>${TABLE_KIND[t]}${isWC()?` · ${wcCost(t)} days`:''}</small><b>${esc(d.name)}</b><span>${esc(d.blurb)}</span></div>${t===2?spr('nuke','nukemini'):''}</div>
         ${t===2&&d.wcRule?`<div class="rulesbar"><span class="rb house-chip">Boss: ${esc(d.wcRule)}</span></div>`:''}
         ${ids.length?`<div class="rulesbar">${ids.map(ruleChip).join('')}${t===2&&d.rival?`<span class="rb house-chip">Rival: ${esc(RIVALS[d.rival].rule)}</span>`:''}</div>`:(t===2&&d.rival?`<div class="rulesbar"><span class="rb house-chip">Rival: ${esc(RIVALS[d.rival].rule)}</span></div>`:'')}
         ${ids.length?`<div class="ruledescs">${ids.map(id=>`<span><b>${BOSS_RULES[id].name}:</b> ${esc(BOSS_RULES[id].desc)}</span>`).join('')}</div>`:''}
@@ -56,10 +56,11 @@ function runPreHandHTML(){
   const r=run(),s=r.stop,t=r.table,d=t===2?bossDealer(s):r.dealers[s][t],R=runRules(s,t),ids=tableRuleIds(s,t);
   const chems=Object.entries(meta.chems).filter(([,n])=>n>0);
   return `<div class="overlay"><div class="panel result prehand" role="dialog" aria-label="Before you deal in">
-    ${t===2?bossPic(d,'rivalhero'):''}
+    ${t===2?bossPic(d,'rivalhero'):''}${t===2?spr('nuke','nukeacc'):''}
     <h2>${esc(placeOf(s))}</h2><p class="who">${TABLE_KIND[t]} · ${esc(d.name)} · ${esc(d.blurb)}</p>
     <dl>
       <dt>Character</dt><dd>${esc(CHARS[r.char].name)}</dd>
+      <dt>Grit</dt><dd>${gritPips(run())}</dd>
       <dt>Reward</dt><dd>+${Math.round(tableReward(s,t)*rollerMult()*winMult())} caps, plus interest (1 per 5 caps you hold, up to ${interestCap()})</dd>
       ${wagerRowHTML(r,s,t)}
       <dt>Sell range</dt><dd>${rangeTxt(R.range.p)===rangeTxt(R.range.a)?rangeTxt(R.range.p):`You ${rangeTxt(R.range.p)} · dealer ${rangeTxt(R.range.a)}`}</dd>
@@ -257,7 +258,7 @@ function renderRunShop(){
   const perkRow=(id,i)=>`<div class="prow"><div><b>${PERKS[id].name} <i class="rar rar-${PERK_RARITY[id]}">${PERK_RARITY[id]}</i></b><span>${esc(PERKS[id].desc)}</span></div>${buyBtn('perk'+i,perkRunPrice(id),full)}</div>`;
   const deck=meta.deck.map((c,i)=>({...c,i})).sort(sortSpec);
   app.innerHTML=`
-  <div class="mbar"><span class="pill">${esc(placeOf(r.stop))} · next: ${TABLE_KIND[r.table]}</span>${capsHTML(meta.caps)}</div>
+  <div class="mbar">${spr('caps','tpicon')}<span class="pill">${esc(placeOf(r.stop))} · next: ${TABLE_KIND[r.table]}</span>${capsHTML(meta.caps)}</div>
   ${runHeaderHTML()}
   ${bossPickHTML()}
   <section class="panel">

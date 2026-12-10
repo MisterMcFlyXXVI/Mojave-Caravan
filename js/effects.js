@@ -158,7 +158,7 @@ function resultCaps(){
   if(G&&G.over&&G.over.capsShown){g.dataset.played=1;return;}
   const n=+g.dataset.delta;if(!(n>0)||!motionOn())return;
   if(G&&G.over)G.over.capsShown=true;
-  const num=g.querySelector('.cn');if(num)countUp(num,0,n,900);
+  const num=g.querySelector('.cn');if(num)countUp(num,0,n,900);const gs=g.querySelector('.sp-caps');if(gs)gs.classList.add('pop');
   capsBurst(g,Math.min(12,Math.ceil(n/2)),{left:innerWidth/2-40,top:-40,width:80,height:40});
 }
 

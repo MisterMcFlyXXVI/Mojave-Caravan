@@ -916,3 +916,56 @@ ul.resl{text-align:left;display:inline-block;margin:0 auto 6px}
   filter:drop-shadow(0 0 1px var(--chip-bg)) drop-shadow(0 0 2.5px currentColor)}
 .card.face:not(.joker):not(.red) .r,.card.face:not(.joker):not(.red) .r2{--glow:#7fe3ff;text-shadow:0 0 2px var(--chip-bg),0 0 4px var(--chip-bg),0 0 8px var(--glow);
   filter:drop-shadow(0 0 1px var(--chip-bg)) drop-shadow(0 0 1px var(--chip-bg)) drop-shadow(0 0 3px var(--glow))}  /* black suits: a cool neon tube glow, since a black glow can't shine */
+
+/* ---- 3D prop sprites (assets/props/*.png, rendered in Blender; wiring lives in art.js) ----
+   Every .sp stays hidden until its PNG has loaded (html.has-sp-<id>), so a missing file just leaves the old stand-ins. */
+.sp{display:none;flex:none;background:center/contain no-repeat;pointer-events:none}
+.has-sp-caps .sp-caps{display:inline-block;background-image:var(--sp-caps)}
+.has-sp-radio .sp-radio{display:inline-block;background-image:var(--sp-radio)}
+.has-sp-nuke .sp-nuke{display:block;background-image:var(--sp-nuke)}
+@keyframes sppop{0%{transform:scale(.3) rotate(-14deg);opacity:0}70%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:none}}
+.sp.pop,.sp.pot{animation:sppop .55s cubic-bezier(.2,.9,.3,1) both}
+/* caps: cap counter in the match bar, wager pot, trading-post header, result burst */
+.has-sp-caps .capstack{width:60px;height:56px;margin-right:2px}
+.has-sp-caps .capdisc{display:none}
+.capstack .sp-caps{position:absolute;left:0;right:0;top:0;bottom:11px;width:auto}
+.sp.inl{width:26px;height:20px;vertical-align:-6px;margin-right:2px}
+.sp.pot{float:right;width:calc(58px + var(--w,0) * 36px);max-width:26vw;aspect-ratio:1;height:auto;margin:-10px 0 2px 8px}
+.gain .sp.gainsp{width:46px;height:38px;vertical-align:-12px;margin-right:2px}
+.has-sp-caps .gain .cap{display:none}
+.sp.tpicon{width:64px;height:56px}
+/* Grit as shotgun shells: spent ones lie dimmed on their side */
+.gritpips{display:inline-flex;align-items:flex-end;gap:3px;vertical-align:-.28em;min-height:1.2em}
+.pip{display:inline-block;width:.55em;height:1em;border-radius:.2em .2em .1em .1em;background:linear-gradient(#b13a2e 0 58%,#c9a25a 58%)}
+.pip.off{opacity:.3;filter:grayscale(.85);transform:rotate(-62deg) translate(-.05em,.1em)}
+
+/* radio: sound-effects switch */
+.cornerrow{position:relative;height:0;z-index:2}
+.radiobtn{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--muted);font:inherit;-webkit-tap-highlight-color:transparent;line-height:0}
+.radiobtn .sp-radio{width:84px;height:42px;transition:filter .25s,transform .12s}
+.radiobtn.on .sp-radio{filter:drop-shadow(0 0 6px #ffb64290)}
+.radiobtn.off .sp-radio{filter:grayscale(1) brightness(.5) contrast(.9)}
+.radiobtn:active .sp-radio{transform:scale(.93)}
+.radiobtn:focus-visible{outline:2px solid var(--neon);outline-offset:3px;border-radius:8px}
+.radiobtn.corner{position:absolute;right:0;top:-70px}
+.radiobtn.strip .sp-radio{width:68px;height:34px}
+.radio-txt{display:inline-block;line-height:1.2;font-size:12px;padding:4px 10px;border-radius:999px;background:#00000055;border:1px solid #ffffff1a}
+.has-sp-radio .radio-txt{display:none}
+.radiobtn.off .radio-txt{opacity:.6}
+/* nuke: boss accents */
+.prehand .nukeacc{float:left;width:84px;height:84px;margin:0 10px 6px 0;filter:drop-shadow(0 3px 5px #0008)}
+.rt-head .nukemini{width:44px;height:44px;margin-left:auto}
+@media (prefers-reduced-motion: reduce){.sp.pop,.sp.pot{animation:none}}
+@media (max-width:420px){
+  .radiobtn .sp-radio{width:72px;height:36px}.radiobtn.strip .sp-radio{width:58px;height:29px}
+  .has-sp-caps .capstack{width:52px;height:50px}.sp.tpicon{width:50px;height:44px}.prehand .nukeacc{width:68px;height:68px}
+}
+/* Grit pip = the left standing shell cropped out of shotgun_shells.png (shell box: x178 y48 w84 h258 of 512px) */
+.has-sp-shells .pip{width:.6em;height:1.84em;border-radius:0;background:var(--sp-shells) 41.6% 18.9% / 609.5% auto no-repeat}
+.has-sp-shells .pip.off{opacity:.38;filter:grayscale(1) brightness(.75);transform:none}
+.has-sp-shells .gritpips{align-items:center;gap:1px}
+.charstrip .gritpips{display:inline-flex;font-size:9px;vertical-align:-.35em}
+.charstrip .radiobtn{flex:none;align-self:center;margin-left:4px}
+.charstrip .radiobtn .radio-txt{display:inline-block}
+.has-sp-radio .charstrip .radiobtn .radio-txt{display:none}
+.prehand .gritpips{font-size:14px}

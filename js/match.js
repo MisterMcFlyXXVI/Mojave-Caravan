@@ -243,7 +243,7 @@ function renderMatch(){
   const dealt=new Set(G.dealtDone?[]:(G.dealt||[]));
   app.innerHTML=`
   <div class="mbar">
-    <div class="opp">${o.rival||(o.art&&G.runTable===2)?bossPic(o,'rivalimg big'):''}<h2>${esc(o.name)}</h2><small>${esc(o.place)}${G.stake?` · ${G.mode==='campaign'?'bet':G.run?'wager':'buy-in'} ${G.stake}`:''}</small></div>
+    <div class="opp">${o.rival||(o.art&&G.runTable===2)?bossPic(o,'rivalimg big'):''}<h2>${esc(o.name)}</h2><small>${esc(o.place)}${G.stake?` · ${spr('caps','inl')}${G.mode==='campaign'?'bet':G.run?'wager':'buy-in'} ${G.stake}`:''}</small></div>
     <div class="mbtns">${goalsList().length?`<button class="btn ghost" data-goalsopen aria-label="Goals">Goals${goalsList().filter(g=>g.state!=='failed'&&g.state!=='done').length?` <span class="gcount">${goalsList().filter(g=>g.state!=='failed'&&g.state!=='done').length}</span>`:''}</button>`:''}<button class="btn ghost" data-rulesopen aria-label="Rules">Rules</button><button class="btn ghost${armedFold?' armed':''}" data-fold>${armedFold?(G.stake?`Fold, lose ${G.stake}`:'Tap to fold'):'Fold'}</button></div>
   </div>
   ${rulesBar()}
@@ -285,7 +285,7 @@ function renderMatch(){
 function capStackHTML(){
   const n=G.run?meta.caps:G.mode==='campaign'&&meta.classic.camp?meta.classic.camp.caps:null;if(n==null)return '';
   const discs=Math.min(14,Math.ceil(n/4));
-  return `<div class="capstack" aria-label="${n} caps">${Array.from({length:discs},(_,i)=>`<span class="capdisc" style="--i:${i};--j:${(hashStr('c'+i)%7)-3}px"></span>`).join('')}<b class="num">${n}</b></div>`;
+  return `<div class="capstack" aria-label="${n} caps">${spr('caps')}${Array.from({length:discs},(_,i)=>`<span class="capdisc" style="--i:${i};--j:${(hashStr('c'+i)%7)-3}px"></span>`).join('')}<b class="num">${n}</b></div>`;
 }
 function resultHTML(){
   const ov=G.over, won=ov.winner==='p';
@@ -304,13 +304,13 @@ function resultHTML(){
   return `<div class="overlay"><div class="panel result">
     <h2 class="${won?'':'lost'}">${won?'Caravans sold':'Outbid'}</h2>
     <p>${esc(ov.reason)}</p>
-    ${ov.mode==='campaign'?`<div class="gain num" data-delta="${ov.delta}">${ov.delta>0?`+<span class="cap"></span> <span class="cn">${ov.delta}</span>`:ov.delta<0?`−${capN(-ov.delta)}`:G.rita?'No caps lost':'Friendly game'}</div>
+    ${ov.mode==='campaign'?`<div class="gain num" data-delta="${ov.delta}">${ov.delta>0?`+${spr('caps','gainsp')}<span class="cap"></span> <span class="cn">${ov.delta}</span>`:ov.delta<0?`−${capN(-ov.delta)}`:G.rita?'No caps lost':'Friendly game'}</div>
       ${G.rita&&ov.winner==='p'?(ov.delta>0?`<p>Rita slides you ${RITA.pay} caps. “Don’t spend it all in one place, hon.”</p>`:`<p>Rita grins. “You’re doing fine, hon. Keep your caps.”</p>`):''}
       ${ov.tabPaid?`<p>${ov.tabPaid} caps went to ${TAB.lender}’s tab. ${meta.classic.camp.tab?`You still owe ${meta.classic.camp.tab}.`:'Your tab is paid off.'}</p>`:''}
       ${(ov.lines||[]).length?`<ul class="steps resl">${ov.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}
       <p>You have ${meta.classic.camp.caps} caps.${ov.firstBeat&&G.cd?` ${esc(G.cd.name)} is beaten.`:''}${ov.campDone?' You beat the Old Man. The circuit is yours.':''}</p>
       ${!G.rita&&meta.classic.camp.caps<10?`<p class="note">Short on caps? Dusty Rita’s table is always open${meta.classic.camp.tab?'':`, and ${TAB.lender} will run you a tab`}.</p>`:''}`
-    :ov.mode==='classic'?`<p>Classic record: ${meta.classic.wins}W · ${meta.classic.losses}L</p>`:`<div class="gain num" data-delta="${delta}">${delta>0?`+<span class="cap"></span> <span class="cn">${delta}</span>`:delta<0?`−${capN(-delta)}`:'No caps lost'}</div>`}
+    :ov.mode==='classic'?`<p>Classic record: ${meta.classic.wins}W · ${meta.classic.losses}L</p>`:`<div class="gain num" data-delta="${delta}">${delta>0?`+${spr('caps','gainsp')}<span class="cap"></span> <span class="cn">${delta}</span>`:delta<0?`−${capN(-delta)}`:'No caps lost'}</div>`}
     ${ov.mode==='road'&&lines.length?`<p style="margin-top:-8px">${esc(lines.join(' · '))}</p>`:''}
     ${missed}
     ${ov.mode==='road'?`<p>You have ${meta.caps} caps.</p>`:''}
