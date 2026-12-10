@@ -17,6 +17,11 @@ const E = require('../js/engine.js');
 // Each perk: (R, side, spec) => void. `side` is the holder; `spec` is that side's deck spec (to add upgraded cards).
 const other = (s) => (s === 'p' ? 'a' : 'p');
 const addCards = (spec, n, extra) => { let k = 0; for (let i = 0; i < spec.length && k < n; i++) if (E.isNum(spec[i]) && !spec[i].mod && !spec[i].ed) { Object.assign(spec[i], extra); k++; } };
+// Scaling perks are measured at a realistic mid-run state (not the Turn-1 maximum): about 6 Kings played, 6 tables won and 4 perks
+// owned by the middle of a run. `--stack` shows the cap instead. High Roller only applies at Boss tables, which are 1 hand in 3.
+const STACK = process.argv.includes('--stack');
+const MID = STACK ? { kingpin: 4, momentum: 2, collector: 3 } : { kingpin: 3, momentum: 1, collector: 2 };
+const BOSS_ONLY = { roller: 1 / 3 };                       // share of hands where the perk is live
 const PERKS = {
   wide:       (R, s) => { R.range[s] = [R.range[s][0] - 2, R.range[s][1]]; },
   royal:      (R, s) => { R.kingMult[s] += 1; },
@@ -26,12 +31,12 @@ const PERKS = {
   twotone:    (R, s) => { R.color[s] = true; },
   jackrabbit: (R, s) => { R.freeRank[s].push('J'); },
   scrapper:   (R, s) => { R.freeRank[s].push('JK'); },                                  // Trickster
-  kingpin:    (R, s) => { R.range[s] = [R.range[s][0], R.range[s][1] + 3]; },          // about 6 Kings played by mid-run
-  momentum:   (R, s) => { R.hand[s] += 1; },                                            // about 4-8 tables won
+  kingpin:    (R, s) => { R.range[s] = [R.range[s][0], R.range[s][1] + MID.kingpin]; },
+  momentum:   (R, s) => { R.hand[s] += MID.momentum; },
   hazmat:     (R, s) => { R.jokerproof[s] = true; },
   courier:    (R, s) => { R.freeRank[s].push('K'); },
   cannon:     (R, s, spec) => { R.glassMult[s] = 3; addCards(spec, 3, { mod: 'glass' }); },
-  collector:  (R, s) => { R.range[s] = [R.range[s][0], R.range[s][1] + 2]; },          // a 4th perk
+  collector:  (R, s) => { R.range[s] = [R.range[s][0], R.range[s][1] + MID.collector]; },
   roller:     (R, s) => { R.hand[s] += 1; },                                            // Boss tables
   nose:       (R, s) => { R.exact26[s] = true; },
   honest:     (R, s) => { R.numProof[s] = true; },
@@ -42,8 +47,7 @@ const PERKS = {
 const NOT_SIMULATED = ['insure', 'prospector', 'scav', 'hunter', 'cool'];
 
 function hand(R, specP, specA, perkSide, noise) {
-  const g = { p: { deck: E.buildDeck(specP), hand: [], cv: [[], [], []] }, a: { deck: E.buildDeck(specA), hand: [], cv: [[], [], []] }, turn: 'p', setupLeft: { p: 3, a: 3 }, rules: R };
-  for (const s of ['p', 'a']) for (let i = 0; i < R.deal[s]; i++) g[s].hand.push(g[s].deck.pop());
+  const g = E.newMatch(specP, specA, 0, R);               // the real match constructor, so the sim can't drift from the game
   let t = 0;
   while (t < 500) {
     const s = g.turn;
@@ -62,7 +66,7 @@ function edge(id, hands) {
   for (let i = 0; i < hands; i++) {
     const holder = i % 2 ? 'a' : 'p';                         // the perk holder alternates sides
     const R = E.baseRules(), spec = { p: E.addFaces(E.baseNumbers(), { J: 4, Q: 4, K: 4, JK: 2 }), a: E.addFaces(E.baseNumbers(), { J: 4, Q: 4, K: 4, JK: 2 }) };
-    if (id) PERKS[id](R, holder, spec[holder]);
+    if (id && (!BOSS_ONLY[id] || (i * 0.618034) % 1 < BOSS_ONLY[id])) PERKS[id](R, holder, spec[holder]);
     const w = hand(R, spec.p, spec.a, holder, 3);
     if (!w) continue; played++; if (w === holder) wins++;
   }

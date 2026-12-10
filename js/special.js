@@ -14,7 +14,7 @@ const SPX={
   ceiling:S=>S>=9?1:0,                                        // sell ceiling bonus
   bundleSee:P=>P>=10?2:P>=7?1:P<=3?-1:0,                      // extra cards shown in every bundle
   peek:P=>P>=10,                                              // always see the dealer's hand
-  grit:E=>(E>=10?1:0)-(E<=3?1:0),                             // starting Grit (a point of Grit is worth ~30 win-rate points, so only a 10 earns it)
+  grit:E=>(E>=8?1:0)-(E<=3?1:0),                              // starting Grit (a point of Grit is worth ~30 win-rate points, so only an 8 or better earns it)
   wcDays:E=>E>=7?1:0,                                         // days saved per table on the Water Chip run
   discount:C=>C>=10?0.8:C>=9?0.85:C>=8?0.9:C>=7?0.95:C<=3?1.1:1, // trading post price multiplier
   reroll:I=>I>=7?1:0,                                         // shop reroll discount

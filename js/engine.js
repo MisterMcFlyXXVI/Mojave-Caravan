@@ -65,15 +65,14 @@ function canPlayFace(cv,idx,card){
 const inR=(v,r)=>v>=r[0]&&v<=r[1];
 function laneWinner(pv,av,R){
   const pi=inR(pv,R.range.p),ai=inR(av,R.range.a);
-  if(pi&&ai&&pv===av&&R.tieWin){const tp=!!R.tieWin.p,ta=!!R.tieWin.a;if(tp&&!ta)return 'p';if(ta&&!tp)return 'a';}
+  if(pi&&ai&&pv===av&&R.tieWin){const tp=!!R.tieWin.p,ta=!!R.tieWin.a;if(tp)return 'p';if(ta)return 'a';}  // both sides have a tie-breaker (House Edge vs Benny): the player's wins, so the result is never a deadlock
   if(pi&&(!ai||pv>av))return 'p';
   if(ai&&(!pi||av>pv))return 'a';
   return null;
 }
 const edIn=(cv,ed)=>cv.reduce((n,e)=>n+(e.card.ed===ed?1:0)+e.faces.filter(f=>f.ed===ed).length,0);
 function laneRange(g,side,l){const r=RULES(g).range[side],h=edIn(g[side].cv[l],'holo');return h?[r[0],r[1]+h]:r;}
-function lanesResult(g){const R=RULES(g);return [0,1,2].map(l=>{const pr=laneRange(g,'p',l);if(pr===R.range.p)return laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),R);
-  return laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),{range:{p:pr,a:R.range.a},tieWin:R.tieWin});});}
+function lanesResult(g){const R=RULES(g);return [0,1,2].map(l=>laneWinner(cvValue(g.p.cv[l]),cvValue(g.a.cv[l]),{range:{p:laneRange(g,'p',l),a:laneRange(g,'a',l)},tieWin:R.tieWin}));}  // each side's own Holo cards widen its own range
 function winnerOf(g){
   if(g.setupLeft.p>0||g.setupLeft.a>0)return null;
   const r=lanesResult(g); if(r.some(x=>!x))return null;
@@ -105,6 +104,8 @@ function legalMoves(g,side){
     if(!(R.noDiscard&&R.noDiscard[side]))me.hand.forEach((c,ci)=>moves.push({t:'discard',ci}));
     if(!(R.noDisband&&R.noDisband[side]))for(let l=0;l<3;l++)if(me.cv[l].length)moves.push({t:'disband',lane:l});
   }
+  // Intentional Fallout: New Vegas parity: with no legal play at all (even under Drought's noDiscard) you must still be able to
+  // throw a card away, otherwise the hand would soft-lock. This fallback deliberately ignores noDiscard.
   if(!moves.length)me.hand.forEach((c,ci)=>moves.push({t:'discard',ci})); // never leave anyone with no move at all
   return moves;
 }
@@ -196,9 +197,14 @@ function chooseAIMove(g,side,noise,P){
   }
   return best;
 }
-function newMatch(playerSpec,oppSpec,oppIndex,rules){
-  const R=rules||baseRules();
-  const g={p:{deck:buildDeck(playerSpec),hand:[],cv:[[],[],[]]},a:{deck:buildDeck(oppSpec.some(c=>c.pack)?oppSpec:withPacks(oppSpec,typeof dealerPacks==='function'&&typeof LOOKS!=='undefined'?dealerPacks(String(oppIndex)+':'+oppSpec.length):[null])),hand:[],cv:[[],[],[]]},
+// cfg (optional) = {withPacks, dealerPacks}: the pack-assignment helpers from data.js. Omit it and the globals are used when they
+// exist; with neither, the dealer deck is built from the spec as given. That keeps this file runnable on its own in Node.
+function newMatch(playerSpec,oppSpec,oppIndex,rules,cfg){
+  const R=rules||baseRules(),C=cfg||{};
+  const wp=C.withPacks||(typeof withPacks==='function'?withPacks:null);
+  const dp=C.dealerPacks||(typeof dealerPacks==='function'&&typeof LOOKS!=='undefined'?dealerPacks:null);
+  const oppFull=(oppSpec.some(c=>c.pack)||!wp)?oppSpec:wp(oppSpec,dp?dp(String(oppIndex)+':'+oppSpec.length):[null]);
+  const g={p:{deck:buildDeck(playerSpec),hand:[],cv:[[],[],[]]},a:{deck:buildDeck(oppFull),hand:[],cv:[[],[],[]]},
     turn:'p',setupLeft:{p:3,a:3},log:[],over:null,opp:oppIndex,fx:null,rules:R};
   while(handSize(g.p.hand)<R.deal.p&&g.p.deck.length)g.p.hand.push(g.p.deck.pop());
   for(let i=0;i<R.deal.a;i++)g.a.hand.push(g.a.deck.pop());

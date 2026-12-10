@@ -30,7 +30,7 @@ function renderRunMap(){
       return `<div class="rtable ${st}${t===2?' boss':''}">
         <div class="rt-head">${t===2?bossPic(d,'rivalimg'):''}<div><small>${TABLE_KIND[t]}${isWC()?` · ${wcCost(t)} days`:''}</small><b>${esc(d.name)}</b><span>${esc(d.blurb)}</span></div>${t===2?spr('nuke','nukemini'):''}</div>
         ${t===2&&d.wcRule?`<div class="rulesbar"><span class="rb house-chip">Boss: ${esc(d.wcRule)}</span></div>`:''}
-        ${ids.length?`<div class="rulesbar">${ids.map(ruleChip).join('')}${t===2&&d.rival?`<span class="rb house-chip">Rival: ${esc(RIVALS[d.rival].rule)}</span>`:''}</div>`:(t===2&&d.rival?`<div class="rulesbar"><span class="rb house-chip">Rival: ${esc(RIVALS[d.rival].rule)}</span></div>`:'')}
+        ${ids.length?`<div class="rulesbar">${archetypeOf(ids)?`<span class="rb archetype">${esc(archetypeOf(ids))}</span>`:''}${ids.map(ruleChip).join('')}${t===2&&d.rival?`<span class="rb house-chip">Rival: ${esc(RIVALS[d.rival].rule)}</span>`:''}</div>`:(t===2&&d.rival?`<div class="rulesbar"><span class="rb house-chip">Rival: ${esc(RIVALS[d.rival].rule)}</span></div>`:'')}
         ${ids.length?`<div class="ruledescs">${ids.map(id=>`<span><b>${BOSS_RULES[id].name}:</b> ${esc(BOSS_RULES[id].desc)}</span>`).join('')}</div>`:''}
         ${st==='now'&&tag?`<div class="boon"><b>Or skip it:</b> give up this table’s winnings to earn a boon. <span><b>${esc(tag.name)}:</b> ${esc(tag.desc)}</span></div>`:st==='next'&&tag?`<div class="boon dim">Skip boon: <b>${esc(tag.name)}</b>. ${esc(tag.desc)}</div>`:''}
         <div class="rt-foot"><span class="num">Win +${Math.round(tableReward(s,t)*rollerMult()*winMult())} · Sell all 3: +${sweepBonus(s,t)} more${t===2?` · Bounty: ${BOUNTIES[r.bounties[s]].name} +${bossBountyPay(s)}`:''}</span>
@@ -64,6 +64,7 @@ function runPreHandHTML(){
       <dt>Reward</dt><dd>+${Math.round(tableReward(s,t)*rollerMult()*winMult())} caps, plus interest (1 per 5 caps you hold, up to ${interestCap()})</dd>
       ${wagerRowHTML(r,s,t)}
       <dt>Sell range</dt><dd>${rangeTxt(R.range.p)===rangeTxt(R.range.a)?rangeTxt(R.range.p):`You ${rangeTxt(R.range.p)} · dealer ${rangeTxt(R.range.a)}`}</dd>
+      ${archetypeOf(ids)?`<dt>House</dt><dd><b class="archetype-name">${esc(archetypeOf(ids))}</b></dd>`:''}
       <dt>Rules</dt><dd>${rulesWithSwapHTML(r,s,t,ids)}</dd>
       ${escalationFor(s,t).length?`<dt>Late game</dt><dd>${escalationFor(s,t).map(e=>esc(e.text)).join('<br>')}</dd>`:''}
       ${d.rival?`<dt>Rival</dt><dd>${esc(RIVALS[d.rival].rule)}${s===RUN_STOPS.length-1&&d.rival==='greg'&&!charUnlocked('greg')?' Beat him to unlock Greg.':''}${s===RUN_STOPS.length-1&&d.rival==='jeanita'&&!charUnlocked('jeanita')?' Beat her to unlock Jeanita.':''}</dd>`:''}
