@@ -15,7 +15,7 @@ let _uid=0;
 const mk=(rank,suit)=>({id:'c'+(++_uid)+'_'+Math.random().toString(36).slice(2,6),rank,suit});
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
-function buildDeck(spec){return shuffle(spec.map((s,i)=>{const c=mk(s.rank,s.suit);if(s.mod)c.mod=s.mod;if(s.ed)c.ed=s.ed;if(s.pack)c.pack=s.pack;if(s.legend)c.legend=s.legend;c.si=i;return c;}));}
+function buildDeck(spec){return shuffle(spec.map((s,i)=>{const c=mk(s.rank,s.suit);if(s.mod)c.mod=s.mod;if(s.ed)c.ed=s.ed;if(s.pack)c.pack=s.pack;if(s.legend)c.legend=s.legend;if(s.scars&&s.scars.length)c.scars=s.scars.slice();c.si=i;return c;}));}
 function baseNumbers(){const out=[];for(const s of SUITS)for(const r of NUM_RANKS)out.push({rank:r,suit:s});return out;}
 function addFaces(spec,extra){
   for(const [rank,n] of Object.entries(extra)){

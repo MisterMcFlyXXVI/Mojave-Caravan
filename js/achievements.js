@@ -163,6 +163,15 @@ function unlock(id){
   return true;
 }
 function toast(a){toastQ.push(a);if(!toastOn)nextToast();}
+// A confirmation that shows right away (not queued behind achievement toasts), e.g. "Copied!".
+let _nowT=0;
+function toastNow(a){
+  let el=document.getElementById('toast-now');
+  if(!el){el=document.createElement('div');el.id='toast-now';el.className='toast now';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  el.innerHTML=`<span class="medal" aria-hidden="true">✓</span><span><small>${esc(a.label||'Done')}</small><b>${esc(a.name)}</b><em>${esc(a.desc||'')}</em></span>`;
+  requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(_nowT);_nowT=setTimeout(()=>el.classList.remove('show'),2400);
+  el.onclick=()=>el.classList.remove('show');
+}
 function nextToast(){
   const a=toastQ.shift(); if(!a){toastOn=false;return;}
   toastOn=true;

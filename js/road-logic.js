@@ -792,10 +792,34 @@ function applyTag(tag){
   else if(tag==='upgrade')r.freeUpgrade=(r.freeUpgrade||0)+1;
   toast({label:'Boon earned',name:TAGS[tag].name,desc:TAGS[tag].desc});
 }
+// ---- battle scars + ledger stats (read at the end of a run) ----
+// A card gets each scar once. Scorched: came through a Joker wipe. Creased: pulled back from a bust. Ring: anchored a caravan that sold.
+const SCAR_MAX=3;
+function runScars(winner,lanes){
+  const ev=G.scarEv||{scorched:[],creased:[]},got=[];
+  const give=(si,tag)=>{const c=meta.deck[si];if(!c||c.legend||c.rank==='JK')return;c.scars=c.scars||[];if(c.scars.includes(tag)||c.scars.length>=SCAR_MAX)return;c.scars.push(tag);got.push(si);};
+  ev.scorched.forEach(si=>give(si,'scorched'));ev.creased.forEach(si=>give(si,'creased'));
+  for(let l=0;l<3;l++)if(lanes[l]==='p'&&G.p.cv[l].length){
+    const top=G.p.cv[l].map(e=>e.card).filter(c=>c.si!=null&&isNum(c)).sort((a,b)=>val(b)-val(a))[0];   // the biggest number in the sold caravan anchors it
+    if(top)give(top.si,'ring');
+  }
+  if(got.length){const rs=run().rs=run().rs||{};rs.scars=(rs.scars||0)+got.length;}
+}
+function runLedger(winner,lanes){
+  const r=run(),rs=r.rs=r.rs||{};
+  if(winner==='p'){
+    rs.pts=rs.pts||{};
+    for(let l=0;l<3;l++)if(lanes[l]==='p')for(const e of G.p.cv[l]){const c=e.card;if(!isNum(c))continue;const k=cardName(c);rs.pts[k]=(rs.pts[k]||0)+val(c)*(c.gx||1);}
+    for(let l=0;l<3;l++)if(lanes[l]==='p'){const pv=cvValue(G.p.cv[l]),av=cvValue(G.a.cv[l]),hi=laneRange(G,'a',l)[1];
+      if(av>0&&av<=hi&&pv>av){const m=pv-av;if(rs.shave==null||m<rs.shave)rs.shave=m;}}   // won by this little, against a caravan that was still in range
+    if(G.runTable===2){rs.bosses=rs.bosses||[];const n=(G.dealer&&G.dealer.name)||'';if(n&&!rs.bosses.includes(n))rs.bosses.push(n);}
+  }
+}
 // ---- finish a table ----
 function runFinish(winner,ov){
   const r=run(),s=G.runStop,t=G.runTable,lanes=lanesResult(G);
   ov.run=true;r.hands++;const before=meta.caps;
+  runScars(winner,lanes);runLedger(winner,lanes);
   if(t===2){const bd=G.dealer||{},c=cdx(),bb=c.boss[bd.name]=c.boss[bd.name]||{f:0,w:0};bb.f++;if(winner==='p')bb.w++;bb.rv=bd.rival||null;bb.art=bd.art||null;}
   const extras=[];
   if(G.goldCaps){meta.caps+=G.goldCaps;extras.push(`${G.goldCaps} from Golden cards`);}

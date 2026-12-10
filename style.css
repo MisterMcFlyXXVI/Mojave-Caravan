@@ -1043,3 +1043,91 @@ html[data-weather="sand"] .hand .card-btn .card{transition:filter .25s}
 @media (prefers-reduced-motion:reduce){
   .radwave,.radvig,.radcrack,.kingstamp,.compass,.tracer,.brassfx,.ash,.ember,.decal{display:none!important}
 }
+
+/* =====================================================================
+   Boss-table corner props, battle scars, holo/rare foil, cap toss, scanner, ledger
+   ===================================================================== */
+/* ---- boss table corner prop: platinum chip (Strip / Lucky 38) or Sunset Sarsaparilla star cap (wasteland / prospector) ---- */
+.bossprop{position:absolute;z-index:3;top:-38px;right:-2px;width:clamp(54px,14vw,84px);aspect-ratio:1;pointer-events:none;
+  filter:drop-shadow(0 3px 3px #000b) drop-shadow(0 8px 10px #0008);transform:rotate(8deg)}
+.bossprop.bp-star{transform:rotate(-6deg)}
+.bossprop .sp{display:none;position:absolute;inset:0;width:100%;height:100%}
+.has-sp-plat .bossprop.bp-plat .sp-plat,.has-sp-star .bossprop.bp-star .sp-star{display:block}
+.has-sp-plat .sp-plat{background-image:var(--sp-plat)}.has-sp-star .sp-star{background-image:var(--sp-star)}
+/* CSS stand-ins, shown only until (or unless) the PNG has loaded */
+.bp-fb{position:absolute;inset:14% 14% 20%;border-radius:50%;display:block}
+.has-sp-plat .bp-plat .bp-fb,.has-sp-star .bp-star .bp-fb{display:none}
+.bp-plat .bp-fb{background:radial-gradient(circle at 50% 50%,#2a2c32 0 22%,#9ea2ac 24% 58%,#5b5e68 60% 64%,#c7cad2 66% 100%);
+  box-shadow:inset 0 0 0 3px #3a3c44,0 3px 0 #50535c;
+  -webkit-mask:repeating-conic-gradient(#000 0 24deg,#0006 24deg 30deg);mask:repeating-conic-gradient(#000 0 24deg,#0006 24deg 30deg)}
+.bp-star .bp-fb{background:radial-gradient(circle,#c9b98e 0 20%,#a8541f 22% 64%,#cdb58a 66% 70%,#7a3a14 72% 100%);
+  box-shadow:0 3px 0 #5a3a1e;-webkit-mask:repeating-conic-gradient(#000 0 9deg,#0008 9deg 17deg);mask:repeating-conic-gradient(#000 0 9deg,#0008 9deg 17deg)}
+@media(min-width:900px){.bossprop{top:-54px;right:-16px;width:108px}}
+
+/* ---- battle scars: faint wear overlays that stay off the rank and suit corners ---- */
+.card .scar{position:absolute;pointer-events:none;z-index:2}
+.card .scar.sc-creased{top:0;right:0;width:24%;aspect-ratio:1;border-top-right-radius:inherit;
+  background:linear-gradient(225deg,#0000 46%,#00000038 47%,#f2e9d2 52%,#d8cba9 100%);filter:drop-shadow(-1px 1px 1px #0005)}
+.card .scar.sc-ring{left:9%;top:50%;width:46%;aspect-ratio:1;border-radius:50%;border:2px solid #5a3213a8;
+  box-shadow:inset 0 0 3px #5a321360,0 0 2px #5a321340;opacity:.5;transform:rotate(-24deg);
+  -webkit-mask:conic-gradient(#000 0 290deg,#0000 290deg);mask:conic-gradient(#000 0 290deg,#0000 290deg);mix-blend-mode:multiply}
+.card .scar.sc-scorched{inset:0;border-radius:inherit;mix-blend-mode:multiply;
+  background:radial-gradient(ellipse at 100% 58%,#3a1a0a99,#3a1a0a00 42%),radial-gradient(ellipse at 52% 100%,#3a1a0a88,#3a1a0a00 34%);
+  box-shadow:inset -3px 0 5px -2px #3a1a0a66,inset 0 -3px 5px -2px #3a1a0a55}
+
+/* ---- holo cards and rare / legendary perk rows: pointer-tracked sheen on desktop, a slow pulse on touch ---- */
+.card.ed-holo.foil-live .edfx{animation:none;background-position:var(--fx,50%) var(--fy,50%)}
+@keyframes foilpulse{0%,100%{opacity:.62}50%{opacity:1}}
+@media(hover:none){.card.ed-holo .edfx{animation:edholo 4.5s ease-in-out infinite,foilpulse 2.8s ease-in-out infinite}}
+.prow.foil{position:relative;overflow:hidden;isolation:isolate}
+.prow.foil::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.5;mix-blend-mode:color-dodge;
+  background:linear-gradient(115deg,#0000 22%,#ffb64255 34%,#5ee7ff44 46%,#ff5ec44a 56%,#ffe45e55 66%,#0000 78%);background-size:260% 260%;background-position:var(--fx,20%) var(--fy,30%)}
+.prow.foil-leg::after{opacity:.8}
+.prow.foil:not(.foil-live)::after{animation:edholo 6s ease-in-out infinite}
+@media(hover:none){.prow.foil:not(.foil-live)::after{animation:edholo 6s ease-in-out infinite,foilpulse 3s ease-in-out infinite}}
+body.stillfx .card.ed-holo .edfx,body.stillfx .prow.foil::after{animation:none}
+@media (prefers-reduced-motion: reduce){.card.ed-holo .edfx,.prow.foil::after,.prow.foil:not(.foil-live)::after{animation:none}.card.ed-holo.foil-live .edfx{background-position:0 0}}
+
+/* ---- physical cap toss + wager pot ---- */
+.captok{position:fixed;left:0;top:0;width:24px;height:24px;pointer-events:none;border-radius:50%;will-change:transform,opacity;
+  background:radial-gradient(circle at 38% 34%,#f5dfa6,#b27a2e 58%,#6d4416);box-shadow:0 2px 3px #0009,inset 0 0 0 2px #7a4d19,inset 0 0 0 3px #e7c27a66}
+.has-sp-caps .captok{border-radius:0;box-shadow:none;background:var(--sp-caps) center/contain no-repeat;filter:drop-shadow(0 2px 2px #000a)}
+.potchip{display:inline-flex;align-items:center;gap:4px;margin-right:6px;font-size:14px;color:var(--neon);white-space:nowrap}
+.potchip .sp{display:none}
+.has-sp-caps .potchip .sp-caps{display:inline-block;width:28px;height:26px;background-image:var(--sp-caps)}
+.potfb{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#f5dfa6,#b27a2e 60%,#6d4416);box-shadow:0 1px 2px #0009}
+.has-sp-caps .potfb{display:none}
+@media(max-width:560px){.mid{flex-wrap:wrap;row-gap:2px}}
+
+/* ---- Pip-Boy legal-move scanner (off unless toggled) ---- */
+.scanbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.scanico{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;position:relative;display:inline-block;opacity:.8}
+.scanico::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px;background:currentColor;border-radius:50%}
+.scanbtn.on{color:#39ff14;border-color:#39ff1488;box-shadow:0 0 10px #39ff1444;text-shadow:0 0 6px #39ff1488}
+.lane.scan-ok{box-shadow:0 0 0 2px #39ff1499,0 0 14px #39ff1455,inset 0 0 16px #39ff1422;border-color:#39ff14}
+.lane.scan-bust{box-shadow:0 0 0 2px #ffb642cc,0 0 14px #ffb64255,inset 0 0 16px #ffb64226;border-color:#ffb642}
+.lane.scan-ok::before,.lane.scan-bust::before{content:attr(data-scan);position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);z-index:5;padding:2px 6px;border-radius:6px;background:#000c;white-space:nowrap;font:700 9px/1 system-ui,sans-serif;letter-spacing:.1em;pointer-events:none}
+.lane.scan-ok::before{color:#39ff14}.lane.scan-bust::before{color:#ffb642}
+@media (prefers-reduced-motion: no-preference){.lane.scan-ok,.lane.scan-bust{transition:box-shadow .2s}}
+
+/* ---- Mojave Caravan Ledger: thermal-paper end-of-run receipt ---- */
+.ledger{position:relative;width:min(100%,360px);margin:18px auto 26px;padding:16px 16px 20px;box-sizing:border-box;text-align:left;
+  background:#efe8d4 repeating-linear-gradient(0deg,#0000 0 3px,#0000000b 3px 4px);color:#2b2519;
+  font:13px/1.5 ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;box-shadow:0 8px 20px #000a,inset 0 0 40px #b08a4a22;
+  transform:rotate(-.6deg)}
+.ledger::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;
+  background:linear-gradient(135deg,#efe8d4 50%,#0000 50%) 0 0/14px 10px,linear-gradient(225deg,#efe8d4 50%,#0000 50%) 0 0/14px 10px}
+.lg-head{display:flex;justify-content:space-between;align-items:baseline;letter-spacing:.18em;font-weight:700}
+.lg-head b{font-size:15px}.lg-head span{font-size:11px;opacity:.75}
+.lg-rule{height:0;border-top:2px solid #2b2519;margin:8px 0}
+.lg-rule.dash{border-top:1px dashed #2b2519aa}
+.lg-row{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
+.lg-k{flex:none;opacity:.7;text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding-top:2px}
+.lg-v{text-align:right;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.lg-foot{margin:12px 0 10px;text-align:center;font-size:11px;letter-spacing:.16em;opacity:.75}
+.ledger .lg-copy{display:block;width:100%;margin-top:4px}
+@keyframes lgprint{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -14px 0)}}
+@media (prefers-reduced-motion: no-preference){body:not(.stillfx) .ledger{animation:lgprint 1s steps(16) both}}
+.lane.scan-ok,.lane.scan-bust{position:relative}
+.toast.now{z-index:10}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}

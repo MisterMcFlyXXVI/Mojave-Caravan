@@ -126,8 +126,9 @@ function animateMatch(prev,fx){
   // totals count up, sold stamps slam, busts shake
   setTimeout(()=>{
     document.querySelectorAll('#app [data-lv]').forEach(el=>{const was=prev.vals[el.dataset.lv],v=+el.dataset.val;if(was!=null&&was!==v&&was>=0&&v>=0)countUp(el,was,v,d*1.4);});
-    document.querySelectorAll('#app .stampmark').forEach(el=>{if(!prev.sold.has(el.dataset.k)){el.classList.add('fresh');setTimeout(()=>{sfx('stamp');buzz(25);dustPuff(el);},120);}});
-    document.querySelectorAll('#app .lane.isbust').forEach(el=>{if(!prev.bust.has(el.dataset.side+el.dataset.lane)){el.classList.add('bustshake');sfx('bust');aberrate(el);radSurge(el);}});
+    document.querySelectorAll('#app .stampmark').forEach(el=>{if(!prev.sold.has(el.dataset.k)){const so=G.over&&(G.over._stamped=G.over._stamped||{});if(so){if(so[el.dataset.k])return;so[el.dataset.k]=1;}   // once per stamp, however many renders the result takes
+    el.classList.add('fresh');setTimeout(()=>{sfx('stamp');stampBuzz();dustPuff(el);},120);}});
+    document.querySelectorAll('#app .lane.isbust').forEach(el=>{if(!prev.bust.has(el.dataset.side+el.dataset.lane)){el.classList.add('bustshake');sfx('bust');buzz(80);aberrate(el);radSurge(el);}});
   },hitDelay+d*.5);
 }
 
@@ -243,7 +244,8 @@ function afterRender(prevScreen,prevSnap,fxNow){
   document.body.classList.toggle('stillfx',!motionOn());
   screenIn(prevScreen);
   ambience();
-  if(screen==='match'){animateMatch(prevSnap,fxNow);if(G&&G.over)resultCaps();}
+  markFoil();
+  if(screen==='match'){animateMatch(prevSnap,fxNow);if(G&&G.over)resultCaps();capTossCheck();}
   if(typeof run==='function'&&run()&&run().picker)revealPicker();
   capsTick();
 }
@@ -500,3 +502,59 @@ function compassSpin(laneEl){
   s.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.6)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.15},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.85},{opacity:0,transform:'translate(-50%,-50%) scale(.8)'}],{duration:1000,easing:'ease-out'}).onfinish=()=>s.remove();
   n.animate([{transform:'rotate(0deg)'},{transform:'rotate(-14deg)',offset:.12},{transform:'rotate(190deg)',offset:.62},{transform:'rotate(176deg)',offset:.78},{transform:'rotate(180deg)'}],{duration:900,easing:'cubic-bezier(.3,.1,.2,1)',fill:'forwards'});
 }
+
+// =====================================================================
+// PHYSICAL CAP TOSS, HOLO / RARE FOIL
+// =====================================================================
+// 2-3 mini cap tokens arc from each side's counter into the pot when a wagered table is dealt, and slide to the winner's counter on payout.
+function capEnds(){
+  const q=s=>document.querySelector('#app '+s),rect=el=>el&&el.getBoundingClientRect(),T=rect(q('.table'))||{left:0,top:0,width:innerWidth,height:innerHeight,right:innerWidth,bottom:innerHeight};
+  const me=rect(q('.capstack'))||{left:T.left+12,top:T.bottom-60,width:50,height:50},them=rect(q('.mbar .opp small'))||rect(q('.mbar .opp'))||{left:T.left+12,top:T.top-30,width:60,height:24};
+  const pot=rect(q('.potchip'))||rect(q('.mid'))||{left:T.left+T.width/2-20,top:T.top+T.height/2-10,width:40,height:20};
+  return {p:ctr(me),a:ctr(them),pot:ctr(pot),potEl:q('.potchip')};
+}
+function capToken(){const t=document.createElement('i');t.className='captok';fxLayer().appendChild(t);return t;}
+function tossCaps(from,to,n,opts){
+  opts=opts||{};const dur=opts.dur||640,arc=opts.arc==null?-70:opts.arc,hop=opts.hop==null?60:opts.hop;
+  for(let i=0;i<n;i++){
+    const t=capToken(),dl=(opts.delay||0)+i*90,sx=from.x+(i-1)*6,sy=from.y,ex=to.x+(i-1)*7,ey=to.y+(i%2?3:-3);
+    const mx=(sx+ex)/2,my=Math.min(sy,ey)+arc-(i*8),pos=k=>{const u=1-k;return [u*u*sx+2*u*k*mx+k*k*ex,u*u*sy+2*u*k*my+k*k*ey];};
+    const ks=[0,.2,.4,.6,.8,1],kf=ks.map(k=>{const [x,y]=pos(k);return {transform:`translate(${x-12}px,${y-12}px) rotate(${k*(360+i*70)*(i%2?-1:1)}deg) scale(${.75+Math.sin(k*Math.PI)*.35})`,opacity:k===0?0:1};});
+    const a=t.animate(kf,{duration:dur,delay:dl,easing:'cubic-bezier(.3,.1,.4,1)',fill:'both'});
+    a.onfinish=()=>{t.remove();sfx('clink');if(opts.land)opts.land(i);};a.oncancel=()=>t.remove();
+  }
+}
+function potPulse(el){if(el&&motionOn())el.animate([{transform:'scale(1)'},{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});}
+function capTossCheck(){
+  if(!G||!G.stake||!G.over&&G._toss)return;
+  const n=G.stake>=25?3:2;
+  if(!G._toss){
+    G._toss=1;
+    if(!G.over&&(G.log||[]).length<=1&&motionOn()){const E=capEnds();tossCaps(E.p,E.pot,n,{land:i=>{if(i===n-1)potPulse(E.potEl);}});tossCaps(E.a,E.pot,n,{delay:140});}
+    else if(!G.over)return;
+  }
+  if(G.over&&!G.over.tossed&&(G.over.winner==='p'||G.over.winner==='a')){
+    G.over.tossed=1;
+    if(motionOn()){const E=capEnds(),to=E[G.over.winner];tossCaps(E.pot,to,n,{arc:-30,dur:520,delay:260});}
+  }
+}
+// Holo cards and rare / legendary perk rows catch the light: the sheen follows the pointer on desktop, pulses on touch screens.
+function markFoil(){
+  document.querySelectorAll('#app .prow').forEach(r=>{const t=r.querySelector('i.rar-rare,i.rar-legendary');r.classList.toggle('foil',!!t);r.classList.toggle('foil-leg',!!(t&&t.classList.contains('rar-legendary')));});
+}
+let _foilEl=null;
+function foilOff(){if(_foilEl){_foilEl.classList.remove('foil-live');_foilEl.style.removeProperty('--fx');_foilEl.style.removeProperty('--fy');_foilEl=null;}}
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!motionOn()){if(_foilEl)foilOff();return;}
+  const el=e.target.closest&&e.target.closest('.card.ed-holo, .prow.foil');
+  if(el!==_foilEl)foilOff();
+  if(!el)return;
+  const r=el.getBoundingClientRect();if(!r.width)return;
+  el.style.setProperty('--fx',Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)).toFixed(1)+'%');
+  el.style.setProperty('--fy',Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100)).toFixed(1)+'%');
+  el.classList.add('foil-live');_foilEl=el;
+},{passive:true});
+document.addEventListener('pointerleave',foilOff,true);
+
+// One double-thud for a batch of stamps landing together (two caravans sold at once is still one slam).
+let _sbAt=0;function stampBuzz(){const t=Date.now();if(t-_sbAt<700)return;_sbAt=t;buzz([25,30,45]);}

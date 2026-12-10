@@ -244,19 +244,20 @@ function renderMatch(){
   app.innerHTML=`
   <div class="mbar">
     <div class="opp">${o.rival||(o.art&&G.runTable===2)?bossPic(o,'rivalimg big'):''}<h2>${esc(o.name)}</h2><small>${esc(o.place)}${G.stake?` · ${spr('caps','inl')}${G.mode==='campaign'?'bet':G.run?'wager':'buy-in'} ${G.stake}`:''}</small></div>
-    <div class="mbtns">${goalsList().length?`<button class="btn ghost" data-goalsopen aria-label="Goals">Goals${goalsList().filter(g=>g.state!=='failed'&&g.state!=='done').length?` <span class="gcount">${goalsList().filter(g=>g.state!=='failed'&&g.state!=='done').length}</span>`:''}</button>`:''}<button class="btn ghost" data-rulesopen aria-label="Rules">Rules</button><button class="btn ghost${armedFold?' armed':''}" data-fold>${armedFold?(G.stake?`Fold, lose ${G.stake}`:'Tap to fold'):'Fold'}</button></div>
+    <div class="mbtns">${scannerBtnHTML()}${goalsList().length?`<button class="btn ghost" data-goalsopen aria-label="Goals">Goals${goalsList().filter(g=>g.state!=='failed'&&g.state!=='done').length?` <span class="gcount">${goalsList().filter(g=>g.state!=='failed'&&g.state!=='done').length}</span>`:''}</button>`:''}<button class="btn ghost" data-rulesopen aria-label="Rules">Rules</button><button class="btn ghost${armedFold?' armed':''}" data-fold>${armedFold?(G.stake?`Fold, lose ${G.stake}`:'Tap to fold'):'Fold'}</button></div>
   </div>
   ${rulesBar()}
   ${G.peek&&!G.over?`<div class="peek"><span>Their hand</span><div class="deckgrid">${G.a.hand.map(cardHTML).join('')}</div></div>`:''}
   <div class="mgrid"><div class="mg-table">
   <div class="table">
     ${tablePropsHTML()}
+    ${bossPropHTML()}
     <div class="deckrow top">
       <div class="fan" aria-label="Dealer holds ${G.a.hand.length} cards">${G.a.hand.map((c,i,a)=>`<div class="card back"${packAttr(c)} data-cid="${c.id}" data-zone="fan" style="--r:${(i-(a.length-1)/2)*6}deg"></div>`).join('')}</div>
       ${pileHTML(G.a.deck.length,'Dealer’s deck','small',G.a.deck)}
     </div>
     <div class="side">${[0,1,2].map(l=>laneHTML('a',l,lanes,selMoves,proj)).join('')}</div>
-    <div class="mid"><span class="turn${G.turn==='p'?' mine':''}">${G.over?'Hand over':G.turn==='p'?'Your move':'Their move'}</span><span class="log">${esc(G.log[0]||'Sell two caravans in range to win.')}</span></div>
+    <div class="mid">${potHTML()}<span class="turn${G.turn==='p'?' mine':''}">${G.over?'Hand over':G.turn==='p'?'Your move':'Their move'}</span><span class="log">${esc(G.log[0]||'Sell two caravans in range to win.')}</span></div>
     <div class="side">${[0,1,2].map(l=>laneHTML('p',l,lanes,selMoves,proj)).join('')}</div>
     <div class="deckrow bottom">
       <span class="decklabel">${G.char==='nuke'&&G.mode==='road'&&G.p.deck.length?`Next draw ${cardHTML(G.p.deck[G.p.deck.length-1])}`:'Your deck'}</span>
@@ -279,8 +280,34 @@ function renderMatch(){
   ${propsHTML()}
   ${G.over?resultHTML():''}
   ${rulesOpen?rulesPopHTML():''}`;
+  scanLanes(selMoves);
   if(G.fx)G.fx.done=true;
   if(G.dealt)G.dealtDone=true;
+}
+// Pip-Boy legal-move scanner (off by default): with a card selected, lanes it can go to glow green and lanes it would bust glow amber.
+function scannerBtnHTML(){
+  const on=!!(meta.opt&&meta.opt.scanner);
+  return `<button class="btn ghost scanbtn${on?' on':''}" data-opt="scanner:${!on}" aria-pressed="${on}" title="Pip-Boy scanner: highlight where the selected card can go, and where it would bust"><i class="scanico" aria-hidden="true"></i> Scanner${on?' on':''}</button>`;
+}
+function scanLanes(selMoves){
+  if(!(meta.opt&&meta.opt.scanner)||sel==null||!selMoves||!selMoves.length||G.over)return;
+  const info={};   // 'p0' -> {n:moves, bust:moves that bust}
+  for(const m of selMoves){
+    if(m.lane==null||m.lane<0||m.t==='discard'||m.t==='disband')continue;
+    const sd=m.t==='num'?'p':m.side,k=sd+m.lane,o=info[k]=info[k]||{n:0,bust:0};o.n++;
+    let v=null;
+    if(m.t==='num'){const c=G.p.hand[sel];v=cvValue(G.p.cv[m.lane])+val(c)*(c.mod==='glass'?((G.rules.glassMult&&G.rules.glassMult.p)||2):1);}
+    else if(m.t==='face'&&!(G.rules.hideOpp&&m.side==='a')){const g2=clone(G);applyMove(g2,'p',m,true);v=cvValue(g2[m.side].cv[m.lane]);}
+    if(v!=null&&v>laneRange(G,sd,m.lane)[1])o.bust++;
+  }
+  for(const k in info){const el=app.querySelector(`.lane[data-side="${k[0]}"][data-lane="${k[1]}"]`);if(!el)continue;
+    el.classList.add(info[k].bust===info[k].n?"scan-bust":"scan-ok");el.dataset.scan=info[k].bust===info[k].n?"WOULD BUST":"LEGAL";
+    el.setAttribute('aria-label',el.getAttribute('aria-label')+(info[k].bust===info[k].n?'. Scanner: this play would bust it':'. Scanner: legal target'));}
+}
+// The wager pot: what both sides put up, in the middle of the table.
+function potHTML(){
+  const n=G.stake||0;if(!n)return '';
+  return `<span class="potchip" aria-label="Pot: ${n} caps"><i class="sp sp-caps" aria-hidden="true"></i><i class="potfb" aria-hidden="true"></i><b class="num">${n}</b></span>`;
 }
 function capStackHTML(){
   const n=G.run?meta.caps:G.mode==='campaign'&&meta.classic.camp?meta.classic.camp.caps:null;if(n==null)return '';
@@ -334,6 +361,21 @@ function venueOf(){
     if(G.mode==='campaign'&&G.cd&&((typeof TOWNS!=='undefined'&&TOWNS[G.cd.ti]&&TOWNS[G.cd.ti].id==='strip')||G.cd.slot==='h'))return 'strip';
   }catch(e){}
   return 'saloon';
+}
+// Boss-table corner prop: Strip / Lucky 38 bosses sit behind a platinum chip, wasteland and prospector bosses behind a Sunset Sarsaparilla star cap.
+const STRIP_BOSS=/silver lou|velvet|benny|croupier|mr\.? house|lucky 38|the strip|fremont|colonel ash|high table/i;
+function bossPropKind(){
+  try{
+    if(screen!=='match'||!G)return null;
+    const boss=(G.run&&G.runTable===2)||(G.mode==='campaign'&&G.cd&&G.cd.slot==='c');
+    if(!boss)return null;
+    const d=G.dealer||G.cd||{},name=(d.name||'')+' '+(d.place||'');
+    return venueOf()==='strip'||STRIP_BOSS.test(name)?'plat':'star';
+  }catch(e){return null;}
+}
+function bossPropHTML(){
+  const k=bossPropKind();if(!k)return '';
+  return `<div class="bossprop bp-${k}" aria-hidden="true">${spr(k)}<i class="bp-fb"></i></div>`;
 }
 // Weather hazards: Drought, Sandstorm, High Stakes tables and anything Beyond the Strip play out in a Mojave dust squall.
 function weatherOf(){

@@ -78,6 +78,12 @@ function finishCore(winner,reason){
   }
   G.over=ov;save();
 }
+// Battle scars: note which of your cards came through a Joker wipe or were pulled back from a bust (awarded when the table ends, see runScars).
+function scarTrack(pc,bustBefore,wiped){
+  const ev=G.scarEv=G.scarEv||{scorched:[],creased:[]},add=(k,e)=>{if(e.card.si!=null&&!ev[k].includes(e.card.si)&&!e.card.legend&&e.card.rank!=='JK')ev[k].push(e.card.si);};
+  if(pc&&pc.rank==='JK'&&wiped)for(let l=0;l<3;l++)for(const e of G.p.cv[l])add('scorched',e);
+  for(let l=0;l<3;l++)if(bustBefore[l]&&G.p.cv[l].length&&cvValue(G.p.cv[l])<=laneRange(G,'p',l)[1])for(const e of G.p.cv[l])add('creased',e);
+}
 function doMove(side,m){
   const d=describe(side,m);
   if(side==='p'&&G.stats){
@@ -91,7 +97,10 @@ function doMove(side,m){
   const pc=m.ci!=null?G[side].hand[m.ci]:null;
   const handIds=side==='p'?new Set(G.p.hand.map(c=>c.id)):null;
   const beforeA=G.a.cv.reduce((n,cv)=>n+cv.length,0),sigWasSetup=G.setupLeft.a>0;
+  const scarN=()=>G.p.cv.reduce((n,cv)=>n+cv.length,0)+G.a.cv.reduce((n,cv)=>n+cv.length,0),scarWas=scarN();
+  const scarBust=G.run?[0,1,2].map(l=>cvValue(G.p.cv[l])>laneRange(G,'p',l)[1]):null;
   applyMove(G,side,m,false);
+  if(scarBust)scarTrack(pc,scarBust,scarN()<scarWas);
   try{achOnMove(side,m,beforeA);}catch(e){}
   if(G.comp==='ian'&&!G.ianDone&&G.setupLeft.p===0&&G.setupLeft.a===0){G.ianDone=true;
     const mine=Math.random()<0.25,sd=mine?'p':'a',lanes=[0,1,2].filter(l=>G[sd].cv[l].length);
@@ -100,7 +109,7 @@ function doMove(side,m){
   G.log.unshift(d);
   if(side==='a')sigAfterDealerMove(sigWasSetup);
   G.fx={side:m.t==='face'?m.side:side,lane:m.t==='discard'?-1:m.lane,kind:m.t,rank:pc&&pc.rank,card:pc?{rank:pc.rank,suit:pc.suit,pack:pc.pack}:null,idx:m.idx,by:side,done:false};
-  if(side==='p'){G.dealt=G.p.hand.filter(c=>!handIds.has(c.id)).map(c=>c.id);G.dealtDone=false;}
+  if(side==='p'){G.dealt=G.p.hand.filter(c=>!handIds.has(c.id)).map(c=>c.id);G.dealtDone=false;buzz(12);}
   sfx(m.t==='face'?(pc.rank==='J'?'snap':'face'):m.t==='discard'?'swish':(m.t==='disband'||m.t==='turret'||m.t==='boone')?'jack':'snap',side);
   if(m.t==='turret'){G.turretUsed=true;meta.st.turrets=(meta.st.turrets||0)+1;G.fx={side:'a',lane:m.lane,kind:'turret',by:'p',done:false};}
   if(m.t==='boone'){G.booneUsed=true;G.fx={side:'a',lane:m.lane,kind:'turret',by:'p',done:false};}

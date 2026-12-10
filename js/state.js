@@ -23,7 +23,7 @@ function migrate(m){
   m.perks=m.perks||[];m.equipped=m.equipped||[];m.chems=Object.assign({spy:0,coffee:0,fresh:0,shoe:0},m.chems||{});
   if(m.tutorialDone==null)m.tutorialDone=false;
   if(m.roadTutDone==null)m.roadTutDone=false;
-  m.ach=m.ach||{}; if(m.char===undefined)m.char=null; m.stripBy=m.stripBy||[]; m.path=m.path||{}; m.opt=Object.assign({speed:'normal',dust:true,confirm:true,sound:true,haptics:true},m.opt||{}); m.st=Object.assign({hands:0,wins:0,kings:0,jacks:0,bounties:0,chems:0},m.st||{});
+  m.ach=m.ach||{}; if(m.char===undefined)m.char=null; m.stripBy=m.stripBy||[]; m.path=m.path||{}; m.opt=Object.assign({speed:'normal',dust:true,confirm:true,sound:true,haptics:true,scanner:false},m.opt||{}); m.st=Object.assign({hands:0,wins:0,kings:0,jacks:0,bounties:0,chems:0},m.st||{});
   m.look=Object.assign({font:'deco',face:'bone',back:'sunburst',mat:'saloon',four:false,unlocked:[]},m.look||{});
   if(!m.look.matV){m.look.matV=1;if(m.look.mat==='leather')m.look.mat='saloon';} // the saloon planks became the default table; anyone still on the old default moves over once (leather stays pickable)
   if(m.starter===undefined)m.starter=(m.wins||m.losses||(m.beaten&&m.beaten.length))?'legacy':null;
@@ -66,16 +66,20 @@ const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const edCls=c=>c&&c.ed&&typeof EDITIONS!=='undefined'&&EDITIONS[c.ed]?' ed-'+c.ed:'';
+// Run-persistent battle scars (tags in c.scars): drawn as faint overlays that stay clear of the rank and suit corners.
+const SCARS={scorched:{name:'Scorched',desc:'Survived a Joker wipe.'},creased:{name:'Creased',desc:'Was pulled back from a bust.'},ring:{name:'Coffee ring',desc:'Anchored a caravan that sold.'}};
+const scarCls=c=>c&&c.scars&&c.scars.length?' scarred':'';
+const scarFx=c=>c&&c.scars&&c.scars.length?c.scars.filter(t=>SCARS[t]).map(t=>`<span class="scar sc-${t}" aria-hidden="true"></span>`).join(''):'';
 const edFx=c=>edCls(c)?`<span class="edfx" aria-hidden="true"></span><span class="edtag">${EDITIONS[c.ed].tag}</span>`:'';
 function cardHTML(c){
   if(c.legend){const L=(typeof LEGENDS!=='undefined'&&LEGENDS[c.legend])||{name:'Legend',rar:'common'};
     const art=typeof ART!=='undefined'&&ART.legend[c.legend];
     if(art)return `<div class="card legend has-art lg-${L.rar}"><img class="lgart" src="${art}" alt=""><span class="lgn">${esc(L.name)}</span></div>`;
     return `<div class="card legend lg-${L.rar}"><span class="lgk">Legend</span><span class="lgn">${esc(L.name)}</span><span class="lgr">${L.rar}</span></div>`;}
-  if(c.rank==='JK')return `<div class="card joker${edCls(c)}"><span class="court jk${FACE_FILE.JK?' jkart':''}"${FACE_FILE.JK?` style="background-image:url(${FACE_FILE.JK})"`:''}></span><span class="jkc t">JOKER</span><span class="jkc b">JOKER</span>${edFx(c)}</div>`;
+  if(c.rank==='JK')return `<div class="card joker${edCls(c)}${scarCls(c)}"><span class="court jk${FACE_FILE.JK?' jkart':''}"${FACE_FILE.JK?` style="background-image:url(${FACE_FILE.JK})"`:''}></span><span class="jkc t">JOKER</span><span class="jkc b">JOKER</span>${edFx(c)}${scarFx(c)}</div>`;
   const red=isRed(c.suit), s=SUIT_CH[c.suit], num=isNum(c);
   const md=c.mod&&typeof MODS!=='undefined'&&MODS[c.mod]?c.mod:null;
-  return `<div class="card s-${c.suit}${red?' red':''}${num?'':' face'}${md?' m-'+md:''}${edCls(c)}"><span class="r">${c.rank}<i>${suitIcon(c.suit)}</i></span>${num?`<span class="pip">${suitPip(c.suit)}</span>`:FACE_FILE[c.rank+c.suit]?`<span class="court img${FACE_WIDE[c.rank+c.suit]?' wide':''}" style="--cf:url(${FACE_FILE[c.rank+c.suit]})"></span>`:`<span class="court" style="background-image:var(--court-${c.rank}-${red?'r':'b'})"></span>`}<span class="r2">${c.rank}<i>${suitIcon(c.suit)}</i></span>${md?`<span class="mod ${md}">${MODS[md].tag}</span>`:''}${edFx(c)}</div>`;
+  return `<div class="card s-${c.suit}${red?' red':''}${num?'':' face'}${md?' m-'+md:''}${edCls(c)}${scarCls(c)}"><span class="r">${c.rank}<i>${suitIcon(c.suit)}</i></span>${num?`<span class="pip">${suitPip(c.suit)}</span>`:FACE_FILE[c.rank+c.suit]?`<span class="court img${FACE_WIDE[c.rank+c.suit]?' wide':''}" style="--cf:url(${FACE_FILE[c.rank+c.suit]})"></span>`:`<span class="court" style="background-image:var(--court-${c.rank}-${red?'r':'b'})"></span>`}<span class="r2">${c.rank}<i>${suitIcon(c.suit)}</i></span>${md?`<span class="mod ${md}">${MODS[md].tag}</span>`:''}${edFx(c)}${scarFx(c)}</div>`;
 }
 // Suit symbols are drawn as worn, hand-inked shapes (see the sprite at the top of index.html), not text glyphs, so they look the same on every phone.
 // Your own symbols: drop spade, heart, diamond and club (.svg, .png or .webp, any shape on a transparent background) into suits/.

@@ -748,7 +748,7 @@ window.addEventListener('resize',()=>{if(screen!=='match')drawSky();});
 // ---------- 3D prop sprites: assets/props/*.png (Blender renders, source in tools/blender/build_props.py) ----------
 // Every sprite is optional. One is only switched on (html.has-sp-<id> + the --sp-<id> CSS variable) after its PNG has
 // really loaded, so a missing/blocked file leaves each spot on its CSS or text stand-in and nothing breaks.
-const SPRITES={caps:'caps_stack',radio:'tabletop_radio',shells:'shotgun_shells',nuke:'mini_nuke',deck:'deck_stack'};
+const SPRITES={caps:'caps_stack',radio:'tabletop_radio',shells:'shotgun_shells',nuke:'mini_nuke',deck:'deck_stack',plat:'platinum_chip',star:'star_cap'};   // plat / star: boss-table corner props
 // Seamless table tiles (also Blender renders). Same rule: html.has-tbl-<id> + --tbl-<id> appear only once the PNG has loaded.
 const TABLE_TILES={saloon:'table_saloon',strip:'table_strip'};
 const spriteUrl=id=>`assets/props/${SPRITES[id]}.png`;

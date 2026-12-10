@@ -175,6 +175,43 @@ function renderCodex(){
     ${body}
   </section>`;
 }
+// ---- Mojave Caravan Ledger: the end-of-run receipt ----
+function ledgerData(r){
+  const rs=r.rs||{},won=r.result==='won',pts=Object.entries(rs.pts||{}).sort((a,b)=>b[1]-a[1])[0];
+  const place=placeOf(r.stop),beyond=r.fellBeyond||r.endless&&inBeyond(r.stop);
+  const stop=beyond?`Mile ${mileOf(r.stop)} beyond the Strip, ${place}${(r.loop||0)>0?` (loop ${r.loop+1})`:''}`:won&&r.special!=='waterchip'?`The Strip, ${place}`:`Stop ${Math.min(r.stop+1,RUN_STOPS.length)} of ${RUN_STOPS.length}, ${place}`;
+  const bosses=rs.bosses||[],ch=CHARS[r.char]||{name:r.char};
+  return {won,result:won?(beyond?'Fell beyond the Strip':'Made it to Vegas'):(r.dry?'Water ran dry':'Busted out, Grit spent'),
+    who:ch.name,stop,mvp:pts?`${pts[0]} (${pts[1]} pts sold)`:'None yet',caps:rs.caps||0,
+    shave:rs.shave!=null?`${rs.shave} point${rs.shave===1?'':'s'}`:'None yet',bosses,tier:(TIERS[tierIdx(r.tier)]||{}).name||r.tier||'',seed:r.seed||'random'};
+}
+function ledgerHTML(r){
+  if(!r.hands)return '';
+  const L=ledgerData(r),row=(k,v)=>`<div class="lg-row"><span class="lg-k">${k}</span><span class="lg-v">${esc(v)}</span></div>`;
+  return `<div class="ledger" role="group" aria-label="Mojave Caravan Ledger">
+    <div class="lg-head"><b>MOJAVE CARAVAN</b><span>LEDGER</span></div><div class="lg-rule"></div>
+    ${row('Caravaner',L.who)}${row('Result',L.result)}${row('Final stop',L.stop)}${row('Difficulty',L.tier)}
+    <div class="lg-rule dash"></div>
+    ${row('MVP card',L.mvp)}${row('Total caps won',L.caps+' caps')}${row('Closest shave',L.shave)}
+    ${row('Bosses defeated',L.bosses.length?`${L.bosses.length}: ${L.bosses.join(', ')}`:'0')}
+    <div class="lg-rule dash"></div>
+    <div class="lg-row"><span class="lg-k">Seed</span><span class="lg-v num">${esc(L.seed)}</span></div>
+    <div class="lg-foot">THANK YOU FOR CARAVANNING</div>
+    <button class="btn hot lg-copy" data-copyreceipt>Copy Run Receipt</button>
+  </div>`;
+}
+function receiptText(r){
+  const L=ledgerData(r),pad=(k,v)=>(k+':').padEnd(17)+v;
+  return ['=== MOJAVE CARAVAN LEDGER ===',pad('Caravaner',L.who),pad('Result',L.result),pad('Final stop',L.stop),pad('Difficulty',L.tier),'---',
+    pad('MVP card',L.mvp),pad('Total caps won',L.caps),pad('Closest shave',L.shave),pad('Bosses defeated',L.bosses.length?`${L.bosses.length} (${L.bosses.join(', ')})`:'0'),'---',
+    pad('Run seed',L.seed),'Play: Mojave Caravan'].join('\n');
+}
+async function copyReceipt(){
+  const r=run();if(!r)return;const txt=receiptText(r);let ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);ok=true;}}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove();}catch(e){}}
+  toastNow(ok?{label:'Run receipt',name:'Copied!',desc:'Paste it anywhere to share your run and its seed.'}:{label:'Run receipt',name:'Couldn’t copy',desc:'Your browser blocked the clipboard. Long-press the ledger to select it instead.'});
+}
 function renderRunOver(){
   const r=run(),won=r.result==='won';
   app.innerHTML=`
@@ -188,6 +225,7 @@ function renderRunOver(){
     ${r.seed?`<p class="note">${r.daily?'Daily run':'Seed'}: ${esc(r.seed)}${r.daily?'':' · share it to replay the same road'}</p>`:''}
     ${r.dailyBonus?`<p class="num" style="color:var(--neon)">Daily bonus: +${r.dailyBonus} NCR dollars · streak ${meta.dailyStreak||1}</p>`:''}
     ${r.scrip?`<p class="num" style="color:var(--neon)">+${r.scrip} NCR dollars this run${r.scripMiles?` (${r.scripMiles} of it for the miles)`:''} · ${meta.scrip} to spend at the Mojave Express</p>`:''}
+    ${ledgerHTML(r)}
     ${runStatsHTML(r)}
     ${won&&r.unlocked&&r.unlocked.length?`<h3 class="sub">Unlocked</h3><ul class="traits">${r.unlocked.map(u=>`<li class="pro"><b>+ ${esc(u)}</b></li>`).join('')}</ul>`:''}
     ${won&&!r.endless?`<div class="explain" style="text-align:left"><p><b>Beyond the Strip.</b> Keep this run going into endless stops past Vegas: more boss rules every stop, sharper dealers, bigger rewards. See how far you get. Your unlocks are already saved.</p></div>
@@ -236,9 +274,9 @@ function kitHTML(){
     <div class="sect-h"><h2 style="font-size:24px;margin:0">Your kit</h2><button class="btn" data-kitclose>Close</button></div>
     <div class="tabs" role="group" aria-label="Kit section">${tabBtn('deck',`Deck (${meta.deck.length})`)}${tabBtn('perks',`Perks (${meta.perks.length}/${slots})`)}${tabBtn('special','SPECIAL')}${tabBtn('chems',`Chems & more`)}</div>
     ${tab==='deck'?`
-      <p class="note">${deckSummary(meta.deck)} ${modCount()?`${modCount()} upgraded.`:''} ${meta.deck.filter(c=>c.ed).length?`${meta.deck.filter(c=>c.ed).length} with a special finish.`:''}</p>
+      <p class="note">${deckSummary(meta.deck)} ${modCount()?`${modCount()} upgraded.`:''} ${meta.deck.filter(c=>c.ed).length?`${meta.deck.filter(c=>c.ed).length} with a special finish.`:''} ${meta.deck.filter(c=>c.scars&&c.scars.length).length?`${meta.deck.filter(c=>c.scars&&c.scars.length).length} battle-scarred.`:''}</p>
       <p class="note">On ${isWC()?'the Water Chip run':'the Road'} your deck changes at the trading post: add cards from bundles and singles, upgrade them at the workbench, and thin it out with the Burn pile.${back?' You can still go back to this stop’s trading post.':''}</p>
-      <div class="deckgrid">${deck.map(c=>`<div class="card-btn" aria-label="${cardName(c)}${c.mod?' '+MODS[c.mod].name:''}${c.ed?' '+EDITIONS[c.ed].name:''}">${cardHTML(c)}</div>`).join('')}</div>`
+      <div class="deckgrid">${deck.map(c=>`<div class="card-btn" aria-label="${cardName(c)}${c.mod?' '+MODS[c.mod].name:''}${c.ed?' '+EDITIONS[c.ed].name:''}${c.scars&&c.scars.length?'. Worn: '+c.scars.map(t=>SCARS[t].name).join(', '):''}" title="${c.scars&&c.scars.length?esc(c.scars.map(t=>SCARS[t].name+': '+SCARS[t].desc).join(' ')):''}">${cardHTML(c)}</div>`).join('')}</div>`
     :tab==='perks'?`
       ${meta.perks.length?`<div class="plist">${meta.perks.map(id=>`<div class="prow"><div><b>${PERKS[id].name} <i class="rar rar-${PERK_RARITY[id]}">${PERK_RARITY[id]}</i></b><span>${esc(PERKS[id].desc)}</span></div></div>`).join('')}</div>`:'<p class="note">No perks yet. Buy them at the trading post.</p>'}
       <p class="note">${slots-meta.perks.length>0?`${slots-meta.perks.length} empty slot${slots-meta.perks.length>1?'s':''}.`:'All slots full. Sell one at the trading post to make room.'}</p>
@@ -299,7 +337,7 @@ function renderRunShop(){
       </div>`
     :runShopTab==='deck'?`
       <p class="note">${deckSummary(meta.deck)} ${modCount()?`${modCount()} upgraded.`:''} To remove cards, use the Burn pile in the shop.</p>
-      <div class="deckgrid">${deck.map(c=>`<div class="card-btn" aria-label="${cardName(c)}${c.mod?' '+MODS[c.mod].name:''}${c.ed?' '+EDITIONS[c.ed].name:''}">${cardHTML(c)}</div>`).join('')}</div>`
+      <div class="deckgrid">${deck.map(c=>`<div class="card-btn" aria-label="${cardName(c)}${c.mod?' '+MODS[c.mod].name:''}${c.ed?' '+EDITIONS[c.ed].name:''}${c.scars&&c.scars.length?'. Worn: '+c.scars.map(t=>SCARS[t].name).join(', '):''}" title="${c.scars&&c.scars.length?esc(c.scars.map(t=>SCARS[t].name+': '+SCARS[t].desc).join(' ')):''}">${cardHTML(c)}</div>`).join('')}</div>`
     :`
       <p class="note">You can run ${slots} perks. Sell one for half its price to make room.</p>
       <div class="plist">${meta.perks.map(id=>`<div class="prow"><div><b>${PERKS[id].name} <i class="rar rar-${PERK_RARITY[id]}">${PERK_RARITY[id]}</i></b><span>${esc(PERKS[id].desc)}</span></div><button class="btn${armedSell==='p:'+id?' armed':''}" data-rsellperk="${id}">${armedSell==='p:'+id?'Tap to sell':'Sell '+capN(perkSellPrice(id))}</button></div>`).join('')||'<p class="note">No perks yet.</p>'}</div>`}
@@ -395,6 +433,7 @@ function handleRunClick(d){
   if('runstart' in d){if(!meta.char){screen='pickchar';render();return true;}startRun();runPre=false;runArmed=false;render();window.scrollTo(0,0);return true;}
   if('runstoryok' in d){r.story.shift();save();render();return true;}
   if('runbeyond' in d){if(r&&r.result==='won'&&!r.endless){r.endless=true;r.phase='event';r.result=null;r.stop=RUN_STOPS.length;syncLoop(r);r.table=0;ensureStop(r.stop);r.event=pickEvent();r.eventResult=null;r.story=[{title:'Beyond the Strip',text:BEYOND_INTRO}];save();}render();window.scrollTo(0,0);return true;}
+  if('copyreceipt' in d){copyReceipt();return true;}
   if('runnew' in d){if(meta.run&&meta.run.daily&&meta.run.prevChar!==undefined)meta.char=meta.run.prevChar;meta.run=null;save();render();window.scrollTo(0,0);return true;}
   if('runabandon' in d){if(runArmed){runArmed=false;runLost(true);save();}else runArmed=true;render();return true;}
   if('runplay' in d){runPre=true;render();return true;}
